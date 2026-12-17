@@ -5,6 +5,7 @@ struct SettingsPanel: View {
     @EnvironmentObject var prefs: Prefs
     @State private var presetsText = ""
     @FocusState private var presetsFocused: Bool
+    @State private var confirmReset = false
 
     var body: some View {
         VStack(spacing: 0) {
@@ -23,16 +24,22 @@ struct SettingsPanel: View {
                     minutes("Focus", $prefs.focusMin, 1...180)
                     minutes("Short break", $prefs.shortMin, 1...60)
                     minutes("Long break", $prefs.longMin, 1...90)
-                    stepper("Long break after", "\(prefs.roundsBeforeLong) sessions", $prefs.roundsBeforeLong, 2...12)
+                    stepper("Long break every", "\(prefs.roundsBeforeLong) focus rounds", $prefs.roundsBeforeLong, 2...12)
                     Toggle("Start breaks automatically", isOn: $prefs.autoStartBreaks)
                     Toggle("Start focus automatically", isOn: $prefs.autoStartFocus)
                     stepper("Daily goal", "\(prefs.dailyGoal) sessions", $prefs.dailyGoal, 1...24)
                     LabeledContent("Done today") {
                         HStack(spacing: 10) {
                             Text("\(prefs.today)").monospacedDigit()
-                            Button("Reset") { prefs.resetToday() }
-                                .controlSize(.small)
+                            Button("Reset…") { confirmReset = true }
+                                .buttonStyle(.borderless)
+                                .foregroundStyle(.secondary)
                                 .disabled(prefs.today == 0)
+                                .confirmationDialog("Reset today's count?", isPresented: $confirmReset) {
+                                    Button("Reset", role: .destructive) { prefs.resetToday() }
+                                } message: {
+                                    Text("This sets the number of focus rounds done today back to 0.")
+                                }
                         }
                     }
                 }
@@ -71,7 +78,7 @@ struct SettingsPanel: View {
                             Image(systemName: "speaker.wave.3.fill").foregroundStyle(.secondary)
                         }
                     }
-                    stepper("Play", prefs.soundRepeats == 1 ? "Once" : "\(prefs.soundRepeats) times", $prefs.soundRepeats, 1...10)
+                    stepper("Repeat alert", prefs.soundRepeats == 1 ? "Once" : "\(prefs.soundRepeats) times", $prefs.soundRepeats, 1...10)
                 }
 
                 Section(header: header("Clock")) {
@@ -103,13 +110,17 @@ struct SettingsPanel: View {
                 }
             }
             .formStyle(.grouped)
+            .toggleStyle(.switch)
+            .controlSize(.regular)
             .scrollContentBackground(.hidden)
             .contentMargins(.bottom, 28, for: .scrollContent)
         }
-        .background(Theme.panel.opacity(0.82))
+        .background(Theme.panel.opacity(0.85))
         .background(.ultraThickMaterial)
-        .overlay(alignment: .leading) { Rectangle().fill(Theme.stroke).frame(width: 1) }
-        .shadow(color: .black.opacity(0.5), radius: 30, x: -10)
+        .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(Color.white.opacity(0.08)))
+        .shadow(color: .black.opacity(0.45), radius: 24, x: -6)
+        .padding(10)
         .onAppear {
             presetsText = prefs.timerPresets.map { String($0 / 60) }.joined(separator: ", ")
             DispatchQueue.main.async { presetsFocused = false; model.window?.makeFirstResponder(nil) }

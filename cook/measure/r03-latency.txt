@@ -1,0 +1,8 @@
+current build
+debug frame (604.25, 57.0, 115.5, 30.0) point (662.0, 72.0) window (662.0, 828.0) bounds (0.0, 0.0, 1440.0, 900.0) hit AppKitWindowHostingView<ModifiedContent<ModifiedContent<ModifiedContent<ModifiedContent<ModifiedContent<MainView, _EnvironmentKeyWritingModifier<Optional<Model>>>, _EnvironmentKeyWritingModifier<Optional<Prefs>>>, _FlexFrameLayout>, _PreferenceWritingModifier<PreferredColorSchemeKey>>, RootModifier>>
+Pomodoro 3.6 ms
+Timer 0.7 ms
+Stopwatch 4.9 ms
+Clock 3.0 ms
+Pomodoro 2.5 ms
+Timer 0.6 ms

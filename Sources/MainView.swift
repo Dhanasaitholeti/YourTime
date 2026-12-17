@@ -12,7 +12,7 @@ struct MainView: View {
                 WindowSetup().frame(width: 0, height: 0)
 
                 VStack(spacing: 0) {
-                    TopBar(compact: g.size.width < 900)
+                    TopBar(compact: g.size.width < 760)
                         .frame(height: 72)
                         .opacity(model.controlsHidden ? 0 : 1)
                     Stage()
@@ -33,7 +33,7 @@ struct MainView: View {
                     HStack(spacing: 0) {
                         Spacer(minLength: 0)
                         SettingsPanel()
-                            .frame(width: 400)
+                            .frame(width: 410)
                             .transition(.move(edge: .trailing))
                     }
                     .ignoresSafeArea()
@@ -124,8 +124,7 @@ struct ModeSwitcher: View {
             }
         }
         .padding(3)
-        .background(Capsule().fill(Theme.fill))
-        .overlay(Capsule().strokeBorder(Theme.stroke))
+        .background(Capsule().fill(Color.white.opacity(0.07)))
     }
 }
 
@@ -143,16 +142,27 @@ struct Metrics {
 
     /// One digit size for every timer mode, sized so the widest layout
     /// (stopwatch MM:SS with centiseconds on both sides for balance) fits.
-    init(_ size: CGSize) {
-        let widestEm = emWidth("00:00") + 2 * 0.42 * emWidth(".00")
+    init(_ size: CGSize, tallSub: Bool = false) {
+        let widestEm = emWidth("00:00") + 0.42 * emWidth(".00") + 0.3
         compact = size.height < 600
         primary = compact ? 60 : 76
         side = compact ? 44 : 52
         topSlot = compact ? 34 : 44
-        subSlot = compact ? 64 : 140
-        gap = compact ? 14 : 28
-        let fixed = topSlot + subSlot + gap + primary + 22 + 16
-        fs = max(44, min((size.height - fixed) / 1.06, size.height * 0.42, (size.width - 96) / widestEm))
+        let normalSub: CGFloat = compact ? 64 : 124
+        gap = compact ? 14 : 24
+        let chrome = topSlot + gap + primary + 22 + 16
+        let base = max(44, min((size.height - chrome - normalSub) / 1.06, size.height * 0.42, (size.width - 96) / widestEm))
+        if tallSub {
+            // Same total column height as the other modes, so the buttons never move:
+            // the lap list takes room from the digits.
+            let wantSub: CGFloat = compact ? 110 : 240
+            let column = base * 1.06 + normalSub
+            fs = max(44, min(base, (column - wantSub) / 1.06))
+            subSlot = column - fs * 1.06
+        } else {
+            fs = base
+            subSlot = normalSub
+        }
     }
 }
 
@@ -166,7 +176,7 @@ struct Stage: View {
                 case .clock: ClockFace(size: g.size)
                 case .pomodoro: PomodoroStage(m: Metrics(g.size), width: g.size.width)
                 case .timer: TimerStage(m: Metrics(g.size), width: g.size.width)
-                case .stopwatch: StopwatchStage(m: Metrics(g.size), width: g.size.width)
+                case .stopwatch: StopwatchStage(m: Metrics(g.size, tallSub: !model.stopwatch.laps.isEmpty), width: g.size.width)
                 }
             }
             .frame(width: g.size.width, height: g.size.height)
@@ -176,7 +186,21 @@ struct Stage: View {
     }
 }
 
+struct DigitWidthKey: PreferenceKey {
+    static var defaultValue: CGFloat = 0
+    static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) { value = max(value, nextValue()) }
+}
+
+private struct DigitWidthEnv: EnvironmentKey { static let defaultValue: CGFloat = 400 }
+extension EnvironmentValues {
+    var digitWidth: CGFloat {
+        get { self[DigitWidthEnv.self] }
+        set { self[DigitWidthEnv.self] = newValue }
+    }
+}
+
 /// Top slot, digits, sub slot, then transport controls, as one centred column.
+/// Everything under the digits sizes itself to the measured digit width.
 struct StageColumn<Top: View, Digits: View, Sub: View, Controls: View>: View {
     let m: Metrics
     @ViewBuilder var top: Top
@@ -184,12 +208,18 @@ struct StageColumn<Top: View, Digits: View, Sub: View, Controls: View>: View {
     @ViewBuilder var sub: Sub
     @ViewBuilder var controls: Controls
     @EnvironmentObject var model: Model
+    @State private var digitW: CGFloat = 0
 
     var body: some View {
         VStack(spacing: 0) {
             top.frame(height: m.topSlot)
-            digits.frame(height: m.fs * 1.06)
-            sub.frame(height: m.subSlot, alignment: .top)
+            digits
+                .background(GeometryReader { g in Color.clear.preference(key: DigitWidthKey.self, value: g.size.width) })
+                .frame(height: m.fs * 1.06)
+                .onPreferenceChange(DigitWidthKey.self) { w in if abs(w - digitW) > 2 { digitW = w } }
+            sub
+                .environment(\.digitWidth, digitW > 0 ? digitW * 0.96 : m.fs * 2.6)
+                .frame(height: m.subSlot, alignment: .top)
             Color.clear.frame(height: m.gap)
             controls.opacity(model.controlsHidden ? 0 : 1)
         }
@@ -220,14 +250,14 @@ extension Text {
 struct ProgressTrack: View {
     let progress: Double
     let color: Color
-    let width: CGFloat
+    @Environment(\.digitWidth) private var width
 
     var body: some View {
         ZStack(alignment: .leading) {
-            Capsule().fill(Color.white.opacity(0.09))
-            Capsule().fill(color).frame(width: progress > 0 ? max(5, width * progress) : 0)
+            Capsule().fill(Color.white.opacity(0.10))
+            Capsule().fill(color).frame(width: progress > 0 ? max(4, width * progress) : 0)
         }
-        .frame(width: width, height: 5)
+        .frame(width: width, height: 4)
     }
 }
 
@@ -254,14 +284,14 @@ struct ClockFace: View {
             let sideStack = VStack(alignment: .leading, spacing: fs * 0.02) {
                 if !prefs.uses24h {
                     Text(h24 < 12 ? "AM" : "PM")
-                        .font(.system(size: fs * 0.12, weight: .semibold, design: .rounded))
-                        .foregroundStyle(Theme.text2)
+                        .font(.system(size: fs * 0.13, weight: .medium, design: .rounded))
+                        .foregroundStyle(Color.white.opacity(0.5))
                 }
                 if prefs.showSeconds {
                     Text(String(format: "%02d", c.second ?? 0))
                         .font(Theme.digits(fs * 0.26))
                         .monospacedDigit()
-                        .foregroundStyle(Theme.text3)
+                        .foregroundStyle(Color.white.opacity(0.5))
                 }
             }
             VStack(spacing: fs * 0.04) {
@@ -275,7 +305,7 @@ struct ClockFace: View {
                     .font(.system(size: max(16, fs * 0.065), weight: .regular, design: .rounded))
                     .foregroundStyle(Theme.text2)
             }
-            .offset(y: -size.height * 0.03)
+            .offset(y: -size.height * 0.05)
         }
     }
 }
@@ -290,7 +320,6 @@ struct PomodoroStage: View {
 
     var body: some View {
         let ringing = model.alertMode == .pomodoro
-        let trackW = min(width * 0.6, m.fs * emWidth("00:00") * 0.94)
         StageColumn(m: m) {
             PhaseChip(phase: model.phase)
         } digits: {
@@ -301,9 +330,9 @@ struct PomodoroStage: View {
         } sub: {
             VStack(spacing: m.compact ? 12 : 24) {
                 TimelineView(.animation(minimumInterval: 0.5, paused: !model.pomo.running)) { ctx in
-                    ProgressTrack(progress: model.pomo.progress(at: ctx.date), color: model.phase.color, width: trackW)
+                    ProgressTrack(progress: model.pomo.progress(at: ctx.date), color: model.phase.color)
                 }
-                .frame(height: 5)
+                .frame(height: 4)
                 HStack(spacing: 12) {
                     RoundDots(done: model.cycleDone, total: prefs.roundsBeforeLong, inFocus: model.phase == .focus)
                     Text(roundText)
@@ -416,22 +445,21 @@ struct TimerStage: View {
                     VStack(spacing: m.compact ? 8 : 16) {
                         PresetsRow(compact: m.compact)
                         if !m.compact {
-                            Text("Type any time, like 1 5 0 0 for 15 minutes  ·  ↑ ↓ change by a minute")
+                            Text("Type digits to set any time  ·  ↑ ↓ to change by a minute")
                                 .font(.system(size: 13, weight: .medium))
-                                .foregroundStyle(Theme.text3)
+                                .foregroundStyle(Color.white.opacity(0.5))
                         }
                     }
                 } else {
                     TimelineView(.animation(minimumInterval: 0.5, paused: !model.timer.running)) { ctx in
-                        ProgressTrack(progress: model.timer.progress(at: ctx.date), color: Theme.timer,
-                                      width: min(width * 0.6, m.fs * emWidth(formatDuration(model.timer.duration)) * 0.94))
+                        ProgressTrack(progress: model.timer.progress(at: ctx.date), color: Theme.timer)
                     }
-                    .frame(height: 5)
+                    .frame(height: 4)
                 }
             }
             .padding(.top, m.compact ? 6 : 14)
         } controls: {
-            Transport(m: m, rightSymbol: "plus", rightLabel: "1 min", rightHelp: "Add one minute") { model.addMinute() }
+            Transport(m: m, rightSymbol: "plus", rightLabel: "+1 min", rightHelp: "Add one minute") { model.addMinute() }
         }
     }
 }
@@ -462,12 +490,12 @@ struct PresetsRow: View {
                 let on = Int(model.timer.duration) == s
                 Button { model.setTimer(seconds: s) } label: {
                     Text(presetTitle(s))
-                        .font(.system(size: 14, weight: .semibold, design: .rounded))
-                        .foregroundStyle(on ? Theme.timer : Color.white.opacity(0.78))
+                        .font(.system(size: 14, weight: .medium, design: .rounded))
+                        .foregroundStyle(on ? Theme.timer : Color.white.opacity(0.72))
                         .padding(.horizontal, 14)
+                        .frame(minWidth: 58)
                         .frame(height: 32)
-                        .background(Capsule().fill(on ? Theme.timer.opacity(0.15) : Theme.fill))
-                        .overlay(Capsule().strokeBorder(on ? Theme.timer.opacity(0.5) : Theme.stroke))
+                        .background(Capsule().fill(on ? Theme.timer.opacity(0.18) : Color.white.opacity(0.07)))
                         .contentShape(Capsule())
                 }
                 .buttonStyle(PressStyle())
@@ -491,8 +519,6 @@ struct StopwatchStage: View {
             TimelineView(.animation(minimumInterval: 1.0 / 30, paused: !sw.running)) { ctx in
                 let t = formatStopwatch(sw.elapsed(at: ctx.date))
                 HStack(alignment: .firstTextBaseline, spacing: 0) {
-                    // A hidden copy of the fraction on the left keeps MM:SS centred.
-                    Text(t.frac).font(Theme.digits(m.fs * 0.42)).monospacedDigit().hidden()
                     BigDigits(text: t.main, size: m.fs)
                     Text(t.frac)
                         .font(Theme.digits(m.fs * 0.42))
@@ -508,7 +534,6 @@ struct StopwatchStage: View {
                     .padding(.top, 14)
             } else {
                 LapList(laps: sw.laps, compact: m.compact)
-                    .frame(width: min(500, width * 0.7))
             }
         } controls: {
             Transport(m: m, rightSymbol: "flag.fill", rightLabel: "Lap", rightHelp: "Mark a lap (L)",
@@ -519,6 +544,7 @@ struct StopwatchStage: View {
 
 struct LapList: View {
     @EnvironmentObject var model: Model
+    @Environment(\.digitWidth) private var digitWidth
     let laps: [TimeInterval]
     let compact: Bool
 
@@ -543,21 +569,22 @@ struct LapList: View {
                     TimelineView(.animation(minimumInterval: 1.0 / 15, paused: !model.stopwatch.running)) { ctx in
                         let total = model.stopwatch.elapsed(at: ctx.date)
                         LapRow(name: "Lap \(laps.count + 1)", tag: nil, lap: total - laps.reduce(0, +), total: total,
-                               color: Theme.text, nameColor: Theme.text)
+                               color: Theme.text, tagColor: nil, nameColor: Theme.text)
                     }
                     ForEach(Array(laps.enumerated().reversed()), id: \.offset) { i, lap in
                         let isBest = lap == best, isWorst = lap == worst
                         LapRow(name: "Lap \(i + 1)", tag: isBest ? "Fastest" : (isWorst ? "Slowest" : nil),
                                lap: lap, total: laps[0...i].reduce(0, +),
-                               color: isBest ? Theme.best : (isWorst ? Theme.worst : Theme.text2),
+                               color: Theme.text2, tagColor: isBest ? Theme.best : (isWorst ? Theme.worst : nil),
                                nameColor: Theme.text2)
                     }
                 }
             }
-            .scrollIndicators(.automatic)
+            .scrollIndicators(.never)
             .mask(LinearGradient(stops: [.init(color: .black, location: 0), .init(color: .black, location: 0.8),
                                          .init(color: .black.opacity(0), location: 1)], startPoint: .top, endPoint: .bottom))
         }
+        .frame(width: min(480, max(360, digitWidth * 0.7)))
     }
 }
 
@@ -567,6 +594,7 @@ struct LapRow: View {
     let lap: TimeInterval
     let total: TimeInterval
     let color: Color
+    let tagColor: Color?
     let nameColor: Color
 
     var body: some View {
@@ -574,13 +602,13 @@ struct LapRow: View {
         VStack(spacing: 0) {
             HStack(spacing: 8) {
                 Text(name).foregroundStyle(nameColor)
-                if let tag {
+                if let tag, let tc = tagColor {
                     Text(tag)
                         .font(.system(size: 11, weight: .semibold, design: .rounded))
-                        .foregroundStyle(color)
+                        .foregroundStyle(tc)
                         .padding(.horizontal, 7)
                         .frame(height: 18)
-                        .background(Capsule().fill(color.opacity(0.14)))
+                        .background(Capsule().fill(tc.opacity(0.15)))
                 }
                 Spacer()
                 Text(l.main + l.frac).foregroundStyle(color).frame(width: 110, alignment: .trailing)
@@ -606,34 +634,32 @@ struct Transport: View {
     let right: () -> Void
 
     var body: some View {
-        let inset = (m.primary - m.side) / 2
         HStack(alignment: .top, spacing: m.compact ? 26 : 36) {
-            LabeledCircle(label: "Reset") {
+            LabeledCircle(label: "Reset", height: m.primary) {
                 CircleButton(symbol: "arrow.counterclockwise", size: m.side, help: "Reset (R)", enabled: model.canReset) { model.reset() }
             }
-            .padding(.top, inset)
-            LabeledCircle(label: model.runningHere ? "Pause" : "Start") {
+            LabeledCircle(label: model.runningHere ? "Pause" : "Start", height: m.primary) {
                 PrimaryButton(running: model.runningHere, color: model.accent, size: m.primary) { model.toggle() }
             }
-            LabeledCircle(label: rightLabel) {
+            LabeledCircle(label: rightLabel, height: m.primary) {
                 CircleButton(symbol: rightSymbol, size: m.side, help: rightHelp, enabled: rightEnabled, action: right)
             }
-            .padding(.top, inset)
         }
     }
 }
 
 struct LabeledCircle<Content: View>: View {
     let label: String
+    let height: CGFloat
     @ViewBuilder var content: Content
     var body: some View {
         VStack(spacing: 8) {
-            content
+            content.frame(height: height)
             Text(label)
                 .font(.system(size: 12, weight: .medium))
-                .foregroundStyle(Theme.text3)
+                .foregroundStyle(Color.white.opacity(0.55))
         }
-        .frame(minWidth: 60)
+        .frame(minWidth: 64)
     }
 }
 
@@ -655,8 +681,7 @@ struct ElsewhereRow: View {
                         .foregroundStyle(Theme.text2)
                         .padding(.horizontal, 12)
                         .frame(height: 28)
-                        .background(Capsule().fill(Theme.fill))
-                        .overlay(Capsule().strokeBorder(Theme.stroke))
+                        .background(Capsule().fill(Color.white.opacity(0.07)))
                         .contentShape(Capsule())
                     }
                 }
@@ -728,8 +753,7 @@ struct CircleButton: View {
                 .font(.system(size: size * 0.32, weight: .semibold))
                 .foregroundStyle(Color.white.opacity(0.88))
                 .frame(width: size, height: size)
-                .background(Circle().fill(hover && enabled ? Color.white.opacity(0.15) : Color.white.opacity(0.09)))
-                .overlay(Circle().strokeBorder(Theme.stroke))
+                .background(Circle().fill(hover && enabled ? Color.white.opacity(0.16) : Color.white.opacity(0.10)))
                 .contentShape(Circle())
         }
         .buttonStyle(PressStyle())
@@ -752,8 +776,7 @@ struct IconButton: View {
                 .font(.system(size: 13, weight: .semibold))
                 .foregroundStyle(hover ? Theme.text : Theme.text2)
                 .frame(width: 36, height: 36)
-                .background(Circle().fill(hover ? Theme.fillHover : Theme.fill))
-                .overlay(Circle().strokeBorder(Theme.stroke))
+                .background(Circle().fill(hover ? Color.white.opacity(0.13) : Color.white.opacity(0.07)))
                 .contentShape(Circle())
         }
         .buttonStyle(PressStyle())

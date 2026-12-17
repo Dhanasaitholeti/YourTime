@@ -1,0 +1,18 @@
+PASS  entry shows 15:00  (15:00)
+PASS  entry sets 900 s  (900.0)
+PASS  entry 1 3 0 0 0 is 1:30:00  (1:30:00)
+PASS  arrow adds a minute  (960.0)
+PASS  timer starts
+PASS  pomodoro starts
+PASS  lap recorded  ([10.000014901161194])
+PASS  timer repeat restarted  (running true)
+PASS  focus done -> short break  (shortBreak)
+PASS  today count is 1  (1)
+PASS  break auto-started
+PASS  break length 5 min  (300.0)
+PASS  4th focus -> long break  (longBreak)
+PASS  long break 15 min  (900.0)
+PASS  after long break -> focus, cycle reset  (focus 0)
+PASS  focus not auto-started on skip
+PASS  focus length follows settings  (3000.0)
+17 passed, 0 failed

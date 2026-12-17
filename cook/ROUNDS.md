@@ -76,7 +76,7 @@ Next focus: S05 settings panel, then vertical rhythm (controls closer to content
 
 ## Round 02
 
-Time: 21:13 to 21:26 | total elapsed 0.6h
+Time: 21:13 to 21:22 | total elapsed 0.5h
 Usage: not readable
 Focus: S05 settings and vertical rhythm, because lowest scores and both critics' top gaps.
 

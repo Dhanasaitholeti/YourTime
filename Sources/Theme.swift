@@ -23,7 +23,7 @@ enum Theme {
     static let clock = Color(hex: 0xE9E9EC)
     static let focus = Color(hex: 0xFF6A3D)
     static let rest = Color(hex: 0x3DD6B0)
-    static let timer = Color(hex: 0xFFB020)
+    static let timer = Color(hex: 0xFFD23F)
     static let stopwatch = Color(hex: 0x5AB0FF)
     static let best = Color(hex: 0x3DD68C)
     static let worst = Color(hex: 0xFF5A5F)
