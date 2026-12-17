@@ -270,3 +270,31 @@ Changes:
 - PM light weight at 60% white like the seconds; secondary buttons 13% fill, 92% glyph; unselected mode labels 60% white.
 
 Measured: self-test 17/17.
+
+Round 08 scores, eyeballed: critic median of 2
+
+| Shot | Layout | Type | Color | Polish | Clarity | vs r07 |
+|---|---|---|---|---|---|---|
+| S01 | 8.3 | 8.7 | 8.4 | 8.0 | 8.4 | +0.3 |
+| S02 | 8.4 | 8.5 | 8.6 | 8.2 | 8.2 | +0.4 |
+| S03 | 8.1 | 8.2 | 8.3 | 7.8 | 8.1 | +0.4 |
+| S04 | 7.7 | 8.2 | 8.3 | 7.4 | 8.1 | +0.4 |
+| S05 | 8.0 | 8.1 | 8.2 | 7.3 | 8.0 | +0.5 |
+| S06 | 7.6 | 8.1 | 8.3 | 7.7 | 8.3 | +0.3 |
+| S07 | 7.7 | 8.0 | 8.3 | 7.5 | 8.2 | +0.4 |
+
+A about 8.4 (S01 8.7), B about 7.8. Median about 8.1, first clear rise since r04.
+
+## Round 09
+
+Time: 21:47 to 21:53 | total elapsed 1.0h
+Focus: chrome and idle timer (A: two chrome rows, leading zero; B: clipped lap row).
+
+Changes:
+- Top bar moved into the title bar row (level with the window buttons, 8 pt lower in fullscreen); more height for digits.
+- Fullscreen button removed (green window button and F key remain); only the Settings gear stays.
+- Durations under an hour drop the leading zero ("4:00", "18:41").
+- Lap list shows whole rows only; last row dims only when more laps are below.
+- "Auto-hide controls" label.
+
+Measured: self-test 17/17; CPU S02 4.7%, S04 13.7%.

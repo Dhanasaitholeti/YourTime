@@ -40,7 +40,7 @@ func formatDuration(_ t: TimeInterval, roundUp: Bool = true) -> String {
     let h = total / 3600, m = total % 3600 / 60, s = total % 60
     return h > 0
         ? String(format: "%d:%02d:%02d", h, m, s)
-        : String(format: "%02d:%02d", m, s)
+        : String(format: "%d:%02d", m, s)
 }
 
 /// Stopwatch text split into "MM:SS" and ".cc".

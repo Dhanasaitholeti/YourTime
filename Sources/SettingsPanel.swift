@@ -21,7 +21,7 @@ struct SettingsPanel: View {
                 }
                 Section {
                     Toggle("Open in full screen", isOn: $prefs.openFullscreen)
-                    Toggle("Hide controls while running", isOn: $prefs.autoHide)
+                    Toggle("Auto-hide controls", isOn: $prefs.autoHide)
                     Toggle("Keep display awake while running", isOn: $prefs.keepAwake)
                     Toggle("Show time in menu bar", isOn: $prefs.menuBarTime)
                     Toggle("Notify when time is up", isOn: $prefs.notifications)

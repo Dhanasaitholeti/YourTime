@@ -12,8 +12,10 @@ struct MainView: View {
                 WindowSetup().frame(width: 0, height: 0)
 
                 VStack(spacing: 0) {
+                    // Sits in the title bar row, level with the window buttons.
                     TopBar(compact: g.size.width < 760)
-                        .frame(height: 72)
+                        .frame(height: 44)
+                        .padding(.top, model.isFullscreen ? 8 : 0)
                         .opacity(model.controlsHidden ? 0 : 1)
                     Stage()
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -21,6 +23,7 @@ struct MainView: View {
                         .padding(.bottom, 22)
                         .opacity(model.controlsHidden ? 0 : 1)
                 }
+                .ignoresSafeArea(.container, edges: .top)
 
             }
         }
@@ -55,15 +58,11 @@ struct TopBar: View {
             Spacer(minLength: 8)
             ModeSwitcher(showLabels: !compact)
             Spacer(minLength: 8)
-            HStack(spacing: 8) {
-                IconButton(symbol: "gearshape", help: "Settings (⌘,)") { model.toggleSettings() }
-                IconButton(symbol: model.isFullscreen ? "arrow.down.right.and.arrow.up.left" : "arrow.up.left.and.arrow.down.right",
-                           help: "Full screen (F)") { model.toggleFullscreen() }
-            }
-            .frame(width: compact ? 70 : 120, alignment: .trailing)
+            // Full screen lives on the green window button and the F key; only Settings stays here.
+            IconButton(symbol: "gearshape", help: "Settings (⌘,)") { model.toggleSettings() }
+                .frame(width: compact ? 70 : 120, alignment: .trailing)
         }
-        .padding(.horizontal, 20)
-        .padding(.top, 8)
+        .padding(.horizontal, 16)
     }
 }
 
@@ -292,7 +291,7 @@ struct ClockFace: View {
                     .font(.system(size: max(17, fs * 0.07), weight: .regular, design: .rounded))
                     .foregroundStyle(Color.white.opacity(0.6))
             }
-            .offset(y: -size.height * 0.05)
+            .offset(y: -size.height * 0.06)
         }
     }
 }
