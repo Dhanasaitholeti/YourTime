@@ -356,3 +356,14 @@ Changes:
 - Gear glyph 16 pt at 62% white, fill on hover only.
 
 Measured: self-test 17/17.
+
+## Ship
+
+Time: 22:00 | total elapsed 1.2h
+User approved in chat ("Install it now") after round 11 stills.
+- Quit the running copy; old /Applications/YourTime.app moved to Trash; round 11 build copied with ditto.
+- codesign --verify passed; installed binary is byte-identical to the build.
+- Launched from /Applications; process still running after 5 s.
+Round 11 critic B: about 7.6. Critic A for round 11 not used (shipped before it reported).
+Final bar: not met. Median about 8.1 of 10 against a bar of 9; plateau r08 to r11.
+Not checked: alert sounds and notifications by ear/eye, Settings window over a real fullscreen Space, menu bar clock in daily use.
