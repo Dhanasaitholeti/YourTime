@@ -160,3 +160,31 @@ Changes:
 
 Measured: CPU S02 5.1%, S04 14.3%; self-test 17/17.
 Decision: S07 cannot be captured above the display size with a real window; logged as limit, real fullscreen still not checked.
+
+Round 04 scores, eyeballed: critic median of 2
+
+| Shot | Layout | Type | Color | Polish | Clarity | vs r03 |
+|---|---|---|---|---|---|---|
+| S01 | 8.1 | 8.3 | 8.5 | 7.7 | 8.3 | +0.1 |
+| S02 | 8.2 | 8.4 | 8.2 | 7.8 | 8.3 | +0.2 |
+| S03 | 7.8 | 8.0 | 8.1 | 7.6 | 8.0 | +0.2 |
+| S04 | 7.5 | 8.0 | 7.9 | 7.4 | 8.2 | +0.4 |
+| S05 | 7.2 | 7.9 | 7.6 | 7.1 | 7.8 | +0.1 |
+| S06 | 7.7 | 8.1 | 8.5 | 7.7 | 8.6 | +0.4 |
+| S07 | 7.3 | 7.5 | 8.4 | 7.3 | 8.3 | +0.2 |
+
+Both critics: weakest is Settings (re-layout on open, control contrast), then clock satellites off-centre.
+
+## Round 05
+
+Time: 21:30 to 21:36 | total elapsed 0.75h
+Focus: S05 settings (both critics' weakest).
+
+Changes:
+- Settings opens over a 50% scrim; main view no longer scales or shifts; bottom fade in the panel.
+- Clock: whole group (time plus AM/PM and seconds) centred, date centred on it, gap halved, date 7.5% of digit size, medium, 60% white.
+- Selected mode pill 18% white; switcher labels medium.
+- Laps: fastest/slowest shown by green/red split value, no badges.
+- Reset… button neutral grey.
+
+Measured: self-test 17/17.

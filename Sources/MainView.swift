@@ -91,11 +91,11 @@ struct ModeSwitcher: View {
                 Button { model.select(m) } label: {
                     HStack(spacing: 7) {
                         Image(systemName: m.symbol)
-                            .font(.system(size: 13, weight: .semibold))
+                            .font(.system(size: 13, weight: .medium))
                             .foregroundStyle(on ? model.accent : Theme.text2)
                         if showLabels {
                             Text(m.title)
-                                .font(.system(size: 13, weight: .semibold))
+                                .font(.system(size: 13, weight: .medium))
                                 .foregroundStyle(on ? Theme.text : Theme.text2)
                         }
                     }
@@ -293,8 +293,6 @@ struct ClockFace: View {
             }
             VStack(spacing: fs * 0.015) {
                 HStack(alignment: .lastTextBaseline, spacing: fs * 0.05) {
-                    // Hidden copy on the left keeps the hours and minutes centred.
-                    if side { sideStack.hidden() }
                     BigDigits(text: hm, size: fs, tabular: false)
                     if side { sideStack }
                 }
@@ -577,7 +575,7 @@ struct LapList: View {
                         let isBest = lap == best, isWorst = lap == worst
                         LapRow(name: "Lap \(i + 1)", tag: isBest ? "Fastest" : (isWorst ? "Slowest" : nil),
                                lap: lap, total: laps[0...i].reduce(0, +),
-                               color: Theme.text2, tagColor: isBest ? Theme.best : (isWorst ? Theme.worst : nil),
+                               color: isBest ? Theme.best : (isWorst ? Theme.worst : Theme.text2), tagColor: nil,
                                nameColor: Theme.text2)
                     }
                 }

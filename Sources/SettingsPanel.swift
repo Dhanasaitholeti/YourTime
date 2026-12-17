@@ -33,6 +33,7 @@ struct SettingsPanel: View {
                             Text("\(prefs.today)").monospacedDigit()
                             Button("Reset…") { confirmReset = true }
                                 .controlSize(.small)
+                                .tint(.gray)
                                 .disabled(prefs.today == 0)
                                 .confirmationDialog("Reset today's count?", isPresented: $confirmReset) {
                                     Button("Reset", role: .destructive) { prefs.resetToday() }
