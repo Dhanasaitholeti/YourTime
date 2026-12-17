@@ -581,9 +581,10 @@ struct LapList: View {
             }
             .scrollIndicators(.never)  // a reserved scroller would shift the columns off their headers
             .frame(height: CGFloat(rows) * rowH)
+            // Only the last few points fade, as a hint that the list scrolls; rows keep full brightness.
             .mask(LinearGradient(stops: [.init(color: .black, location: 0),
-                                         .init(color: .black, location: overflow ? 1 - 0.6 / CGFloat(rows) : 1),
-                                         .init(color: .black.opacity(overflow ? 0.15 : 1), location: 1)],
+                                         .init(color: .black, location: overflow ? 1 - 0.25 / CGFloat(rows) : 1),
+                                         .init(color: .black.opacity(overflow ? 0.35 : 1), location: 1)],
                                  startPoint: .top, endPoint: .bottom))
         }
         .frame(width: min(460, max(420, digitWidth * 0.66)))
@@ -783,8 +784,8 @@ struct IconButton: View {
     var body: some View {
         Button(action: action) {
             Image(systemName: symbol)
-                .font(.system(size: 13, weight: .semibold))
-                .foregroundStyle(hover ? Theme.text : Theme.text2)
+                .font(.system(size: 16, weight: .regular))
+                .foregroundStyle(hover ? Theme.text : Color.white.opacity(0.62))
                 .frame(width: 32, height: 32)
                 .background(Circle().fill(Color.white.opacity(hover ? 0.12 : 0)))
                 .contentShape(Circle())
