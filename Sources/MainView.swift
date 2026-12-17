@@ -289,7 +289,7 @@ struct ClockFace: View {
                     if side { sideStack }
                 }
                 Text(ctx.date.formatted(.dateTime.weekday(.wide).month(.wide).day()))
-                    .font(.system(size: max(17, fs * 0.075), weight: .medium, design: .rounded))
+                    .font(.system(size: max(17, fs * 0.07), weight: .regular, design: .rounded))
                     .foregroundStyle(Color.white.opacity(0.6))
             }
             .offset(y: -size.height * 0.05)

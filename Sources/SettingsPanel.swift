@@ -104,7 +104,7 @@ struct SettingsPanel: View {
             .toggleStyle(.switch)
             .controlSize(.regular)
                     }
-        .frame(width: 480, height: 660)
+        .frame(width: 520, height: 660)
         .background(SettingsWindowSetup())
         .onAppear {
             presetsText = prefs.timerPresets.map { String($0 / 60) }.joined(separator: ", ")

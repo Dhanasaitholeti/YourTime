@@ -229,7 +229,8 @@ enum Shots {
     }
 
     static func snapshot(_ window: NSWindow, to path: String) {
-        guard let v = window.contentView,
+        // Include the title bar for titled utility windows (Settings); the main window hides it anyway.
+        guard let v = window.contentView?.superview ?? window.contentView,
               let rep = v.bitmapImageRepForCachingDisplay(in: v.bounds) else {
             FileHandle.standardError.write("snapshot: no view or rep\n".data(using: .utf8)!); return
         }
