@@ -14,8 +14,8 @@ struct MainView: View {
                 VStack(spacing: 0) {
                     // Sits in the title bar row, level with the window buttons.
                     TopBar(compact: g.size.width < 760)
-                        .frame(height: 44)
-                        .padding(.top, model.isFullscreen ? 8 : 0)
+                        .frame(height: 52)
+                        .padding(.top, model.isFullscreen ? 4 : 0)
                         .opacity(model.controlsHidden ? 0 : 1)
                     Stage()
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -324,7 +324,7 @@ struct PomodoroStage: View {
                     Text(roundText)
                         .foregroundStyle(Theme.text2)
                     Text("·").foregroundStyle(Color.white.opacity(0.4))
-                    Text("\(prefs.today) of \(prefs.dailyGoal) today")
+                    Text("\(prefs.today) of \(prefs.dailyGoal) rounds today")
                         .foregroundStyle(prefs.today >= prefs.dailyGoal ? Theme.rest : Theme.text2)
                 }
                 .font(.system(size: 14, weight: .medium, design: .rounded))
@@ -352,11 +352,11 @@ struct PhaseChip: View {
         HStack(spacing: 8) {
             Circle().fill(phase.color).frame(width: 7, height: 7)
             Text(phase.title)
-                .font(.system(size: 14, weight: .semibold, design: .rounded))
+                .font(.system(size: 16, weight: .semibold, design: .rounded))
                 .foregroundStyle(phase.color)
         }
-        .padding(.horizontal, 14)
-        .frame(height: 30)
+        .padding(.horizontal, 16)
+        .frame(height: 34)
         .background(Capsule().fill(phase.color.opacity(0.13)))
     }
 }
@@ -785,8 +785,8 @@ struct IconButton: View {
             Image(systemName: symbol)
                 .font(.system(size: 13, weight: .semibold))
                 .foregroundStyle(hover ? Theme.text : Theme.text2)
-                .frame(width: 36, height: 36)
-                .background(Circle().fill(hover ? Color.white.opacity(0.13) : Color.white.opacity(0.07)))
+                .frame(width: 32, height: 32)
+                .background(Circle().fill(Color.white.opacity(hover ? 0.12 : 0)))
                 .contentShape(Circle())
         }
         .buttonStyle(PressStyle())

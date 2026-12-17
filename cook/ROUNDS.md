@@ -298,3 +298,31 @@ Changes:
 - "Auto-hide controls" label.
 
 Measured: self-test 17/17; CPU S02 4.7%, S04 13.7%.
+
+Round 09 scores, eyeballed: critic median of 2
+
+| Shot | Layout | Type | Color | Polish | Clarity | vs r08 |
+|---|---|---|---|---|---|---|
+| S01 | 8.3 | 8.7 | 8.4 | 7.9 | 8.4 | +0.0 |
+| S02 | 8.2 | 8.2 | 8.3 | 7.8 | 7.9 | -0.2 |
+| S03 | 8.0 | 8.1 | 7.9 | 7.6 | 8.0 | -0.1 |
+| S04 | 7.6 | 8.0 | 8.2 | 7.4 | 8.0 | -0.1 |
+| S05 | 8.0 | 8.5 | 7.8 | 7.7 | 8.3 | +0.2 |
+| S06 | 7.7 | 7.9 | 8.3 | 7.7 | 8.2 | +0.0 |
+| S07 | 7.9 | 7.7 | 8.3 | 7.4 | 8.1 | +0.0 |
+
+A about 8.3, B about 7.8. Both: toolbar 6 pt off the traffic lights; lap headers 18 pt off (reserved scroller, fixed after shooting); S05 captured inactive so switches looked grey.
+
+## Round 10
+
+Time: 21:51 to 21:57 | total elapsed 1.1h
+Focus: chrome alignment and Settings grouping.
+
+Changes:
+- Empty unified NSToolbar makes the title bar 52 pt; window buttons, mode switcher and gear share one centre line.
+- Gear is borderless (fill on hover only).
+- Lap list never reserves a scroller, so columns sit under their headers.
+- Phase chip 16 pt semibold, 34 pt tall; meta reads "2 of 8 rounds today"; "Ends at" regular with fixed-width digits.
+- Settings General: Window group with a footer explaining auto-hide, While running group; Notify moved to Sound. S05 captured with the window key.
+
+Measured: self-test 17/17.

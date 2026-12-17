@@ -22,10 +22,14 @@ struct SettingsPanel: View {
                 Section {
                     Toggle("Open in full screen", isOn: $prefs.openFullscreen)
                     Toggle("Auto-hide controls", isOn: $prefs.autoHide)
+                } footer: {
+                    Text("Controls fade after 3 seconds without mouse movement, and return when you move the mouse.")
+                        .font(.callout)
+                        .foregroundStyle(.secondary)
+                }
+                Section {
                     Toggle("Keep display awake while running", isOn: $prefs.keepAwake)
                     Toggle("Show time in menu bar", isOn: $prefs.menuBarTime)
-                    Toggle("Notify when time is up", isOn: $prefs.notifications)
-                        .onChange(of: prefs.notifications) { _, on in if on { Notifier.requestAuth() } }
                 }
             }
             .tabItem { Label("General", systemImage: "gearshape") }
@@ -96,6 +100,10 @@ struct SettingsPanel: View {
                         .frame(width: 220)
                     }
                     stepper("Repeat alert", prefs.soundRepeats == 1 ? "Once" : "\(prefs.soundRepeats) times", $prefs.soundRepeats, 1...10)
+                }
+                Section {
+                    Toggle("Notify when time is up", isOn: $prefs.notifications)
+                        .onChange(of: prefs.notifications) { _, on in if on { Notifier.requestAuth() } }
                 }
             }
             .tabItem { Label("Sound", systemImage: "speaker.wave.2") }

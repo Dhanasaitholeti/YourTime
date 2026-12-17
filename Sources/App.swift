@@ -136,6 +136,14 @@ struct WindowSetup: NSViewRepresentable {
             window.backgroundColor = NSColor(Theme.bg)
             window.titlebarAppearsTransparent = true
             window.isMovableByWindowBackground = true
+            // An empty unified toolbar makes the title bar 52 pt tall, so the window buttons
+            // sit on the same centre line as the mode switcher.
+            let bar = NSToolbar(identifier: "main")
+            bar.showsBaselineSeparator = false
+            window.toolbar = bar
+            window.toolbarStyle = .unified
+            window.titleVisibility = .hidden
+            window.titlebarSeparatorStyle = .none
             NotificationCenter.default.addObserver(forName: NSWindow.didEnterFullScreenNotification, object: window, queue: .main) { _ in model.isFullscreen = true }
             NotificationCenter.default.addObserver(forName: NSWindow.didExitFullScreenNotification, object: window, queue: .main) { _ in model.isFullscreen = false }
             NSApp.activate(ignoringOtherApps: true)
@@ -205,6 +213,7 @@ enum Shots {
             var target = window
             if id == "S05", let sw = NSApp.windows.first(where: { $0 !== window && $0.isVisible && $0.styleMask.contains(.titled) }) {
                 target = sw
+                sw.makeKeyAndOrderFront(nil)
             }
             if let out = Launch.out { snapshot(target, to: out) }
             NSApp.terminate(nil)
