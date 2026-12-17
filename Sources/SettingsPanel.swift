@@ -32,8 +32,7 @@ struct SettingsPanel: View {
                         HStack(spacing: 10) {
                             Text("\(prefs.today)").monospacedDigit()
                             Button("Reset…") { confirmReset = true }
-                                .buttonStyle(.borderless)
-                                .foregroundStyle(.secondary)
+                                .controlSize(.small)
                                 .disabled(prefs.today == 0)
                                 .confirmationDialog("Reset today's count?", isPresented: $confirmReset) {
                                     Button("Reset", role: .destructive) { prefs.resetToday() }
@@ -117,8 +116,8 @@ struct SettingsPanel: View {
         }
         .background(Theme.panel.opacity(0.85))
         .background(.ultraThickMaterial)
-        .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(Color.white.opacity(0.08)))
+        .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(Color.white.opacity(0.08)))
         .shadow(color: .black.opacity(0.45), radius: 24, x: -6)
         .padding(10)
         .onAppear {

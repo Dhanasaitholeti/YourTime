@@ -106,7 +106,7 @@ struct ModeSwitcher: View {
                     .frame(height: 30)
                     .background {
                         if on {
-                            Capsule().fill(Color.white.opacity(0.12))
+                            Capsule().fill(Color.white.opacity(0.14))
                                 .matchedGeometryEffect(id: "sel", in: ns)
                         }
                     }
@@ -148,8 +148,8 @@ struct Metrics {
         primary = compact ? 60 : 76
         side = compact ? 44 : 52
         topSlot = compact ? 34 : 44
-        let normalSub: CGFloat = compact ? 64 : 124
-        gap = compact ? 14 : 24
+        let normalSub: CGFloat = compact ? 48 : 100
+        gap = compact ? 18 : 36
         let chrome = topSlot + gap + primary + 22 + 16
         let base = max(44, min((size.height - chrome - normalSub) / 1.06, size.height * 0.42, (size.width - 96) / widestEm))
         if tallSub {
@@ -218,7 +218,7 @@ struct StageColumn<Top: View, Digits: View, Sub: View, Controls: View>: View {
                 .frame(height: m.fs * 1.06)
                 .onPreferenceChange(DigitWidthKey.self) { w in if abs(w - digitW) > 2 { digitW = w } }
             sub
-                .environment(\.digitWidth, digitW > 0 ? digitW * 0.96 : m.fs * 2.6)
+                .environment(\.digitWidth, digitW > 0 ? digitW * 0.9 : m.fs * 2.5)
                 .frame(height: m.subSlot, alignment: .top)
             Color.clear.frame(height: m.gap)
             controls.opacity(model.controlsHidden ? 0 : 1)
@@ -328,7 +328,7 @@ struct PomodoroStage: View {
                     .opacity(blink(ringing, ctx.date))
             }
         } sub: {
-            VStack(spacing: m.compact ? 12 : 24) {
+            VStack(spacing: m.compact ? 10 : 20) {
                 TimelineView(.animation(minimumInterval: 0.5, paused: !model.pomo.running)) { ctx in
                     ProgressTrack(progress: model.pomo.progress(at: ctx.date), color: model.phase.color)
                 }
@@ -337,14 +337,14 @@ struct PomodoroStage: View {
                     RoundDots(done: model.cycleDone, total: prefs.roundsBeforeLong, inFocus: model.phase == .focus)
                     Text(roundText)
                         .foregroundStyle(Theme.text2)
-                    Text("·").foregroundStyle(Theme.text3)
+                    Text("·").foregroundStyle(Color.white.opacity(0.4))
                     Text("\(prefs.today) of \(prefs.dailyGoal) today")
                         .foregroundStyle(prefs.today >= prefs.dailyGoal ? Theme.rest : Theme.text2)
                 }
                 .font(.system(size: 14, weight: .medium, design: .rounded))
                 .monospacedDigit()
             }
-            .padding(.top, m.compact ? 6 : 14)
+            .padding(.top, m.compact ? 4 : 8)
         } controls: {
             Transport(m: m, rightSymbol: "forward.end.fill", rightLabel: "Skip", rightHelp: "Skip to the next phase (S)") { model.skip() }
         }
@@ -451,13 +451,18 @@ struct TimerStage: View {
                         }
                     }
                 } else {
-                    TimelineView(.animation(minimumInterval: 0.5, paused: !model.timer.running)) { ctx in
-                        ProgressTrack(progress: model.timer.progress(at: ctx.date), color: Theme.timer)
+                    VStack(spacing: m.compact ? 10 : 20) {
+                        TimelineView(.animation(minimumInterval: 0.5, paused: !model.timer.running)) { ctx in
+                            ProgressTrack(progress: model.timer.progress(at: ctx.date), color: Theme.timer)
+                        }
+                        .frame(height: 4)
+                        Text(model.timer.endDate.map { "Ends at \($0.formatted(date: .omitted, time: .shortened))" } ?? "Paused")
+                            .font(.system(size: 14, weight: .medium, design: .rounded))
+                            .foregroundStyle(Theme.text2)
                     }
-                    .frame(height: 4)
                 }
             }
-            .padding(.top, m.compact ? 6 : 14)
+            .padding(.top, m.compact ? 4 : 8)
         } controls: {
             Transport(m: m, rightSymbol: "plus", rightLabel: "+1 min", rightHelp: "Add one minute") { model.addMinute() }
         }
@@ -584,7 +589,7 @@ struct LapList: View {
             .mask(LinearGradient(stops: [.init(color: .black, location: 0), .init(color: .black, location: 0.8),
                                          .init(color: .black.opacity(0), location: 1)], startPoint: .top, endPoint: .bottom))
         }
-        .frame(width: min(480, max(360, digitWidth * 0.7)))
+        .frame(width: min(460, max(420, digitWidth * 0.66)))
     }
 }
 
@@ -601,7 +606,7 @@ struct LapRow: View {
         let l = formatStopwatch(lap), t = formatStopwatch(total)
         VStack(spacing: 0) {
             HStack(spacing: 8) {
-                Text(name).foregroundStyle(nameColor)
+                Text(name).foregroundStyle(nameColor).fixedSize()
                 if let tag, let tc = tagColor {
                     Text(tag)
                         .font(.system(size: 11, weight: .semibold, design: .rounded))
@@ -609,6 +614,7 @@ struct LapRow: View {
                         .padding(.horizontal, 7)
                         .frame(height: 18)
                         .background(Capsule().fill(tc.opacity(0.15)))
+                        .fixedSize()
                 }
                 Spacer()
                 Text(l.main + l.frac).foregroundStyle(color).frame(width: 110, alignment: .trailing)
@@ -635,13 +641,13 @@ struct Transport: View {
 
     var body: some View {
         HStack(alignment: .top, spacing: m.compact ? 26 : 36) {
-            LabeledCircle(label: "Reset", height: m.primary) {
+            LabeledCircle(label: "Reset", height: m.primary, enabled: model.canReset) {
                 CircleButton(symbol: "arrow.counterclockwise", size: m.side, help: "Reset (R)", enabled: model.canReset) { model.reset() }
             }
             LabeledCircle(label: model.runningHere ? "Pause" : "Start", height: m.primary) {
                 PrimaryButton(running: model.runningHere, color: model.accent, size: m.primary) { model.toggle() }
             }
-            LabeledCircle(label: rightLabel, height: m.primary) {
+            LabeledCircle(label: rightLabel, height: m.primary, enabled: rightEnabled) {
                 CircleButton(symbol: rightSymbol, size: m.side, help: rightHelp, enabled: rightEnabled, action: right)
             }
         }
@@ -651,13 +657,14 @@ struct Transport: View {
 struct LabeledCircle<Content: View>: View {
     let label: String
     let height: CGFloat
+    var enabled = true
     @ViewBuilder var content: Content
     var body: some View {
         VStack(spacing: 8) {
             content.frame(height: height)
             Text(label)
                 .font(.system(size: 12, weight: .medium))
-                .foregroundStyle(Color.white.opacity(0.55))
+                .foregroundStyle(Color.white.opacity(enabled ? 0.55 : 0.25))
         }
         .frame(minWidth: 64)
     }
@@ -730,7 +737,6 @@ struct PrimaryButton: View {
                     .offset(x: running ? 0 : size * 0.03)
             }
             .frame(width: size, height: size)
-            .shadow(color: color.opacity(0.22), radius: 10, y: 3)
             .contentShape(Circle())
         }
         .buttonStyle(PressStyle())

@@ -115,3 +115,48 @@ Top gaps from critics:
 
 Stop check: bar no | cap not reached | stills approved no | final no -> next round
 Next focus: one width rule tied to measured digit width, label baseline, capsule strokes, stopwatch centring, timer accent, settings details.
+
+## Round 03
+
+Time: 21:22 to 21:27 | total elapsed 0.6h
+Focus: everything under the digits tied to measured digit width (critic A's weakest area).
+
+Changes:
+- Digit width measured via preference key; progress bar and lap table size from it.
+- Capsules: fill only, no stroke overlay (removes 1 px end stubs).
+- Transport labels on one baseline (fixed-height slot), 55% white; "+1 min".
+- Stopwatch centres the whole readout including hundredths; lap table no reserved scroller; single best/worst marker.
+- Timer accent moved to yellow 0xFFD23F (apart from Pomodoro orange); shorter hint.
+- Settings: floating rounded inspector, native switches, "Long break every", "Repeat alert", "Reset…" with confirmation.
+- Compact switcher threshold 760 pt.
+
+Scores, eyeballed: critic median of 2
+
+| Shot | Layout | Type | Color | Polish | Clarity | vs r02 |
+|---|---|---|---|---|---|---|
+| S01 | 8.0 | 8.2 | 8.1 | 7.6 | 8.4 | +0.2 |
+| S02 | 7.8 | 7.9 | 8.0 | 7.7 | 8.3 | +0.0 |
+| S03 | 7.7 | 7.8 | 7.8 | 7.4 | 8.2 | +0.3 |
+| S04 | 7.0 | 7.5 | 7.8 | 7.2 | 7.9 | +0.0 |
+| S05 | 7.2 | 7.8 | 7.6 | 7.0 | 7.6 | +0.0 |
+| S06 | 6.9 | 7.8 | 8.1 | 7.4 | 8.2 | +0.2 |
+| S07 | 7.3 | 7.1 | 7.9 | 7.2 | 7.9 | new |
+
+Measured: latency 0.6 to 4.9 ms click to mode switch; CPU S01 0.5%, S02 5.1%, S04 14.7%, S06 4.9%; self-test 17/17.
+Top gaps: transport row moved between modes (stopwatch laps pushed it down); uneven vertical gaps; PM weight clash; glow on primary button; S07 shot is clamped to the display (1470x923), not true 1920x1080.
+
+## Round 04
+
+Time: 21:27 to 21:30 | total elapsed 0.65h
+Focus: layout consistency across modes (both critics' weakest).
+
+Changes:
+- Stopwatch with laps keeps the same column height: digits shrink, lap list grows, transport row stays put.
+- Spacing scale: sub slot 100, gap 36, bar-to-status 20; bar trimmed to 90% of digit box (glyph edges).
+- Primary button glow removed; disabled labels dim with icons.
+- Timer shows "Ends at 9:41 PM" under the bar while running.
+- Clock: AM/PM medium at 50% white, seconds 50% white, both on the digit baseline; group raised to optical centre.
+- Presets read "60 min"; inspector radius 14; Reset… is a small bordered button; lap tags never truncate.
+
+Measured: CPU S02 5.1%, S04 14.3%; self-test 17/17.
+Decision: S07 cannot be captured above the display size with a real window; logged as limit, real fullscreen still not checked.

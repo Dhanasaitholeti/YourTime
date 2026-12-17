@@ -52,7 +52,7 @@ func formatStopwatch(_ t: TimeInterval) -> (main: String, frac: String) {
 
 func presetTitle(_ seconds: Int) -> String {
     let m = seconds / 60
-    if m < 60 { return "\(m) min" }
+    if m <= 60 { return "\(m) min" }
     return m % 60 == 0 ? "\(m / 60) h" : "\(m / 60) h \(m % 60)"
 }
 
