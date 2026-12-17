@@ -326,3 +326,33 @@ Changes:
 - Settings General: Window group with a footer explaining auto-hide, While running group; Notify moved to Sound. S05 captured with the window key.
 
 Measured: self-test 17/17.
+
+Round 10 scores, eyeballed: critic median of 2
+
+| Shot | Layout | Type | Color | Polish | Clarity | vs r09 |
+|---|---|---|---|---|---|---|
+| S01 | 8.4 | 8.6 | 8.4 | 8.0 | 8.2 | +0.0 |
+| S02 | 8.2 | 8.5 | 8.4 | 7.9 | 8.2 | +0.1 |
+| S03 | 8.2 | 8.2 | 8.3 | 7.9 | 8.3 | +0.2 |
+| S04 | 7.8 | 8.2 | 8.3 | 7.8 | 8.0 | +0.2 |
+| S05 | 7.9 | 8.2 | 8.4 | 7.3 | 8.2 | +0.0 |
+| S06 | 7.9 | 8.2 | 8.3 | 7.9 | 8.3 | +0.2 |
+| S07 | 7.9 | 8.0 | 8.0 | 7.5 | 7.9 | +0.0 |
+
+A about 8.4, B about 7.8; median about 8.1. Plateau over r08 to r10 (8.1, 8.1, 8.1).
+Recurring asks that conflict with user requirements or native behaviour, logged as decisions:
+- Remove "rounds today" from Pomodoro: kept, the user asked for a daily goal and today count.
+- Settings toolbar "custom tiles": this is the native SwiftUI Settings TabView rendering on this macOS; not changed.
+- Same digit size in Stopwatch with laps: no room for 4 laps below the buttons at 900 pt; kept the milder shrink.
+
+## Round 11
+
+Time: 21:55 to 21:59 | total elapsed 1.1h
+Focus: small polish from both critics.
+
+Changes:
+- Colon drawn in a thin cut so its dots match the digit strokes.
+- Lap rows keep full brightness; only the last few points fade when the list scrolls.
+- Gear glyph 16 pt at 62% white, fill on hover only.
+
+Measured: self-test 17/17.
