@@ -216,19 +216,10 @@ struct BigDigits: View {
     var color: Color = Theme.text
     var tabular = true
 
-    /// Colons use a thinner cut so their dots match the digit strokes instead of looking heavier.
-    private var composed: Text {
-        let parts = text.split(separator: ":", omittingEmptySubsequences: false)
-        var out = Text(String(parts[0])).font(Theme.digits(size))
-        for p in parts.dropFirst() {
-            out = out + Text(":").font(.system(size: size, weight: .thin, design: .rounded))
-                + Text(String(p)).font(Theme.digits(size))
-        }
-        return out
-    }
-
     var body: some View {
-        composed
+        // One text run, so the font's raised time-separator colon stays centred on the digits.
+        Text(text)
+            .font(Theme.digits(size))
             .monospacedDigit(tabular)
             .tracking(-size * 0.015)
             .foregroundStyle(color)

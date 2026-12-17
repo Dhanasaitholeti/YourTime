@@ -367,3 +367,8 @@ User approved in chat ("Install it now") after round 11 stills.
 Round 11 critic B: about 7.6. Critic A for round 11 not used (shipped before it reported).
 Final bar: not met. Median about 8.1 of 10 against a bar of 9; plateau r08 to r11.
 Not checked: alert sounds and notifications by ear/eye, Settings window over a real fullscreen Space, menu bar clock in daily use.
+
+## Ship fix
+
+Time: 22:02
+Round 11 critic A (arrived after install): the thin-colon change split the digits into several text runs, which loses the font's raised time-separator colon, so the colon sat 45 to 65 pt low in every mode. Reverted to a single text run; checked S01 and S07 (colon centred on the digits). Reinstalled: old copy to Trash, codesign verified, binary matches build, relaunched and running.
