@@ -1,0 +1,281 @@
+import SwiftUI
+import AppKit
+import Combine
+
+/// Launch flags used for repeatable screenshots and the click-latency test.
+enum Launch {
+    static let args = CommandLine.arguments
+    static func value(_ flag: String) -> String? {
+        guard let i = args.firstIndex(of: flag), i + 1 < args.count else { return nil }
+        return args[i + 1]
+    }
+    static let shot = value("--shot")
+    static let out = value("--out")
+    static let latencyOut = value("--latency-test")
+    static let oldGesture = args.contains("--old-gesture")
+    static let cpuOut = value("--cpu")
+    static var isAutomated: Bool { shot != nil || latencyOut != nil }
+}
+
+@main
+struct YourTimeApp: App {
+    @NSApplicationDelegateAdaptor(AppDelegate.self) var delegate
+    @StateObject private var prefs = Model.shared.prefs
+    private let model = Model.shared
+
+    var body: some Scene {
+        Window("YourTime", id: "main") {
+            MainView()
+                .environmentObject(model)
+                .environmentObject(prefs)
+                .frame(minWidth: 720, minHeight: 480)
+                .preferredColorScheme(.dark)
+        }
+        .windowStyle(.hiddenTitleBar)
+        .defaultSize(width: 1200, height: 760)
+        .commands { AppCommands(model: model) }
+
+        MenuBarExtra(isInserted: Binding(get: { prefs.menuBarTime },
+                                         set: { v in if prefs.menuBarTime != v { prefs.menuBarTime = v } })) {
+            MenuContent().environmentObject(model)
+        } label: {
+            MenuLabel().environmentObject(model)
+        }
+    }
+}
+
+final class AppDelegate: NSObject, NSApplicationDelegate {
+    func applicationShouldTerminateAfterLastWindowClosed(_ app: NSApplication) -> Bool { true }
+    func applicationDidFinishLaunching(_ n: Notification) {
+        if !Launch.isAutomated && Model.shared.prefs.notifications { Notifier.requestAuth() }
+        guard Launch.isAutomated else { return }
+        // Automation: make sure the window gets set up even if the view probe is late,
+        // and never hang around.
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) {
+            if Model.shared.window == nil, let w = NSApp.windows.first(where: { $0.contentView != nil && $0.canBecomeMain }) {
+                w.makeKeyAndOrderFront(nil)
+                WindowSetup.Probe.configureOnce(w)
+            }
+        }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 25) { NSApp.terminate(nil) }
+    }
+}
+
+struct AppCommands: Commands {
+    let model: Model
+    var body: some Commands {
+        CommandGroup(replacing: .appSettings) {
+            Button("Settings…") { model.toggleSettings() }
+                .keyboardShortcut(",", modifiers: .command)
+        }
+        CommandGroup(replacing: .newItem) {}
+        CommandMenu("Mode") {
+            ForEach(Mode.allCases) { m in
+                Button(m.title) { model.select(m) }
+                    .keyboardShortcut(KeyEquivalent(Character("\(m.rawValue + 1)")), modifiers: .command)
+            }
+        }
+    }
+}
+
+struct MenuLabel: View {
+    @EnvironmentObject var model: Model
+    var body: some View {
+        if model.menuTitle.isEmpty {
+            Image(systemName: "timer")
+        } else {
+            Text(model.menuTitle).monospacedDigit()
+        }
+    }
+}
+
+struct MenuContent: View {
+    @EnvironmentObject var model: Model
+    var body: some View {
+        Button("Show YourTime") {
+            NSApp.activate(ignoringOtherApps: true)
+            model.window?.makeKeyAndOrderFront(nil)
+        }
+        Divider()
+        ForEach(Mode.allCases) { m in
+            Button(m.title) {
+                NSApp.activate(ignoringOtherApps: true)
+                model.window?.makeKeyAndOrderFront(nil)
+                model.select(m)
+            }
+        }
+        Divider()
+        Button("Quit YourTime") { NSApp.terminate(nil) }.keyboardShortcut("q")
+    }
+}
+
+// MARK: - Window setup, screenshots, latency test
+
+struct WindowSetup: NSViewRepresentable {
+    final class Probe: NSView {
+        private var done = false
+        override func viewDidMoveToWindow() {
+            super.viewDidMoveToWindow()
+            guard let window, !done else { return }
+            done = true
+            Self.configureOnce(window)
+        }
+
+        static func configureOnce(_ window: NSWindow) {
+            guard Model.shared.window == nil else { return }
+            configure(window)
+        }
+
+        private static func configure(_ window: NSWindow) {
+            let model = Model.shared
+            model.window = window
+            window.backgroundColor = NSColor(Theme.bg)
+            window.titlebarAppearsTransparent = true
+            window.isMovableByWindowBackground = true
+            NotificationCenter.default.addObserver(forName: NSWindow.didEnterFullScreenNotification, object: window, queue: .main) { _ in model.isFullscreen = true }
+            NotificationCenter.default.addObserver(forName: NSWindow.didExitFullScreenNotification, object: window, queue: .main) { _ in model.isFullscreen = false }
+            NSApp.activate(ignoringOtherApps: true)
+
+            if let shot = Launch.shot {
+                Shots.apply(shot, window: window)
+            } else if let out = Launch.latencyOut {
+                window.setContentSize(NSSize(width: 1440, height: 900))
+                window.center()
+                DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) { LatencyTest.run(window, out: out) }
+            } else if model.prefs.openFullscreen {
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) {
+                    if !window.styleMask.contains(.fullScreen) { window.toggleFullScreen(nil) }
+                }
+            }
+        }
+    }
+    func makeNSView(context: Context) -> NSView { Probe() }
+    func updateNSView(_ nsView: NSView, context: Context) {}
+}
+
+enum Shots {
+    static func apply(_ id: String, window: NSWindow) {
+        let m = Model.shared
+        let now = Date()
+        var size = NSSize(width: 1440, height: 900)
+        switch id {
+        case "S02", "S05":
+            m.mode = .pomodoro
+            m.cycleDone = 2
+            m.prefs.todayKey = Prefs.dayKey(); m.prefs.todayCount = 2
+            m.pomo = Countdown(25 * 60); m.pomo.paused = 18 * 60 + 42
+            if id == "S02" { m.pomo.start(now) } else { m.showSettings = true }
+        case "S03":
+            m.mode = .timer
+            m.prefs.timerLabel = "Tea"
+            m.setTimer(seconds: 240)
+        case "S04":
+            m.mode = .stopwatch
+            m.stopwatch.laps = [12.31, 13.02, 11.87, 14.40, 13.55]
+            m.stopwatch.accumulated = 65.15 + 4.2
+            m.stopwatch.start(now)
+        case "S06":
+            size = NSSize(width: 820, height: 520)
+            m.mode = .timer
+            m.prefs.timerLabel = "Tea"
+            m.setTimer(seconds: 240)
+            m.timer.paused = 157
+            m.timer.start(now)
+        default:
+            m.mode = .clock
+        }
+        window.setContentSize(size)
+        window.center()
+        if let cpu = Launch.cpuOut {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 2) { measureCPU(seconds: 10, label: id, out: cpu) }
+            return
+        }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
+            if let out = Launch.out { snapshot(window, to: out) }
+            NSApp.terminate(nil)
+        }
+    }
+
+    /// Average CPU use of this process over a window of time, as a share of one core.
+    static func measureCPU(seconds: Double, label: String, out: String) {
+        func cpuTime() -> Double {
+            var u = rusage()
+            getrusage(RUSAGE_SELF, &u)
+            return Double(u.ru_utime.tv_sec + u.ru_stime.tv_sec) + Double(u.ru_utime.tv_usec + u.ru_stime.tv_usec) / 1e6
+        }
+        let c0 = cpuTime(), t0 = Date()
+        DispatchQueue.main.asyncAfter(deadline: .now() + seconds) {
+            let pct = (cpuTime() - c0) / Date().timeIntervalSince(t0) * 100
+            let line = String(format: "%@ %.1f%% of one core over %.0f s\n", label, pct, seconds)
+            if let h = FileHandle(forWritingAtPath: out) { h.seekToEndOfFile(); h.write(line.data(using: .utf8)!); h.closeFile() }
+            else { try? line.write(toFile: out, atomically: true, encoding: .utf8) }
+            NSApp.terminate(nil)
+        }
+    }
+
+    static func snapshot(_ window: NSWindow, to path: String) {
+        guard let v = window.contentView,
+              let rep = v.bitmapImageRepForCachingDisplay(in: v.bounds) else {
+            FileHandle.standardError.write("snapshot: no view or rep\n".data(using: .utf8)!); return
+        }
+        v.cacheDisplay(in: v.bounds, to: rep)
+        do {
+            try rep.representation(using: .png, properties: [:])?.write(to: URL(fileURLWithPath: path))
+        } catch {
+            FileHandle.standardError.write("snapshot: \(error)\n".data(using: .utf8)!)
+        }
+    }
+}
+
+/// Clicks each mode button with synthetic mouse events and times how long
+/// the app takes to switch mode after the mouse button goes up.
+enum LatencyTest {
+    static var bag: AnyCancellable?
+
+    static func run(_ window: NSWindow, out: String) {
+        let model = Model.shared
+        let order: [Mode] = [.pomodoro, .timer, .stopwatch, .clock, .pomodoro, .timer]
+        var results: [String] = []
+        var t0: CFTimeInterval = 0
+        var waiting: Mode?
+
+        bag = model.$mode.sink { m in
+            if let w = waiting, m == w {
+                results.append(String(format: "%@ %.1f ms", w.title, (CACurrentMediaTime() - t0) * 1000))
+                waiting = nil
+            }
+        }
+
+        func click(_ i: Int) {
+            guard i < order.count else {
+                let text = (Launch.oldGesture ? "with old double-click gesture\n" : "current build\n") + results.joined(separator: "\n") + "\n"
+                try? text.write(toFile: out, atomically: true, encoding: .utf8)
+                NSApp.terminate(nil)
+                return
+            }
+            let target = order[i]
+            guard let f = model.modeFrames[target], let cv = window.contentView else {
+                results.append("\(target.title) no frame"); click(i + 1); return
+            }
+            let p = cv.isFlipped ? NSPoint(x: f.midX, y: f.midY) : NSPoint(x: f.midX, y: cv.bounds.height - f.midY)
+            let wp = cv.convert(p, to: nil)
+            func ev(_ type: NSEvent.EventType) -> NSEvent {
+                NSEvent.mouseEvent(with: type, location: wp, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
+                                   windowNumber: window.windowNumber, context: nil, eventNumber: i, clickCount: 1, pressure: 1)!
+            }
+            waiting = target
+            if i == 0 {
+                let hit = cv.hitTest(p).map { String(describing: type(of: $0)) } ?? "nil"
+                results.append("debug frame \(f) point \(p) window \(wp) bounds \(cv.bounds) hit \(hit)")
+            }
+            NSApp.sendEvent(ev(.leftMouseDown))
+            t0 = CACurrentMediaTime()
+            NSApp.sendEvent(ev(.leftMouseUp))
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) {
+                if waiting != nil { results.append("\(target.title) no switch within 1 s"); waiting = nil }
+                click(i + 1)
+            }
+        }
+        click(0)
+    }
+}

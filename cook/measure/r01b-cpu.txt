@@ -1,0 +1,4 @@
+S01 0.2% of one core over 10 s
+S02 4.2% of one core over 10 s
+S04 13.6% of one core over 10 s
+S06 5.3% of one core over 10 s

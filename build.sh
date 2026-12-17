@@ -16,7 +16,7 @@ iconutil -c icns build/YourTime.iconset -o "$APP/Contents/Resources/YourTime.icn
 
 # Binary
 swiftc -O -swift-version 5 -parse-as-library -target arm64-apple-macos14 \
-  YourTime.swift -o "$APP/Contents/MacOS/YourTime"
+  Sources/*.swift -o "$APP/Contents/MacOS/YourTime"
 
 cat > "$APP/Contents/Info.plist" <<EOF
 <?xml version="1.0" encoding="UTF-8"?>

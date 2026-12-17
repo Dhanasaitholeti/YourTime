@@ -1,0 +1,8 @@
+with old double-click gesture
+debug frame (606.0, 57.0, 113.5, 32.0) point (662.75, 73.0) window (662.75, 827.0) bounds (0.0, 0.0, 1440.0, 900.0) hit AppKitWindowHostingView<ModifiedContent<ModifiedContent<ModifiedContent<ModifiedContent<ModifiedContent<MainView, _EnvironmentKeyWritingModifier<Optional<Model>>>, _EnvironmentKeyWritingModifier<Optional<Prefs>>>, _FlexFrameLayout>, _PreferenceWritingModifier<PreferredColorSchemeKey>>, RootModifier>>
+Pomodoro 355.1 ms
+Timer 351.8 ms
+Stopwatch 355.5 ms
+Clock 353.8 ms
+Pomodoro 352.9 ms
+Timer 351.3 ms
