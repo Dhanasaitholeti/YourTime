@@ -216,3 +216,30 @@ Changes:
 
 Measured: self-test 17/17.
 Not checked: Settings window over a real fullscreen Space (cannot be captured in automation).
+
+Round 06 scores, eyeballed: critic median of 2 (B misread S05 width as 240 pt; logged as is)
+
+| Shot | Layout | Type | Color | Polish | Clarity | vs r05 |
+|---|---|---|---|---|---|---|
+| S01 | 8.0 | 8.0 | 8.3 | 7.5 | 8.3 | -0.1 |
+| S02 | 7.9 | 7.9 | 8.3 | 7.6 | 8.1 | -0.1 |
+| S03 | 7.7 | 7.8 | 8.2 | 7.4 | 7.8 | -0.1 |
+| S04 | 6.9 | 7.6 | 8.1 | 7.0 | 7.9 | -0.3 |
+| S05 | 7.2 | 7.5 | 7.9 | 6.8 | 7.7 | -0.1 |
+| S06 | 7.1 | 7.8 | 8.2 | 7.4 | 8.2 | -0.2 |
+| S07 | 7.3 | 7.6 | 8.2 | 7.4 | 7.7 | +0.0 |
+
+Critic A alone rose (S05 7.9 to 8.3); B dropped on every shot. Median flat at about 7.8.
+
+## Round 07
+
+Time: 21:41 to 21:46 | total elapsed 0.9h
+Focus: idle states and secondary type (A: hierarchy; B: disabled Reset, crowded timer).
+
+Changes:
+- Side buttons that can do nothing are hidden (Reset at fresh state; +1 min until the timer has run; Lap while stopped). Fade 0.2 s.
+- Stopwatch with laps shrinks the digits less (sub slot 196 instead of 240), about 4 laps visible.
+- Lap rows regular weight; date regular weight at 7% of digit size.
+- Stills now include title bars: real traffic lights on the main window, "YourTime Settings" title on S05; settings window 520 pt wide.
+
+Measured: self-test 17/17.

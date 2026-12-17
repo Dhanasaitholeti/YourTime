@@ -140,7 +140,7 @@ struct Metrics {
         if tallSub {
             // Same total column height as the other modes, so the buttons never move:
             // the lap list takes room from the digits.
-            let wantSub: CGFloat = compact ? 110 : 240
+            let wantSub: CGFloat = compact ? 100 : 196
             let column = base * 1.06 + normalSub
             fs = max(44, min(base, (column - wantSub) / 1.06))
             subSlot = column - fs * 1.06
@@ -451,7 +451,8 @@ struct TimerStage: View {
             }
             .padding(.top, m.compact ? 4 : 8)
         } controls: {
-            Transport(m: m, rightSymbol: "plus", rightLabel: "+1 min", rightHelp: "Add one minute") { model.addMinute() }
+            Transport(m: m, rightSymbol: "plus", rightLabel: "+1 min", rightHelp: "Add one minute",
+                      rightEnabled: !model.timer.isFresh) { model.addMinute() }
         }
     }
 }
@@ -607,7 +608,7 @@ struct LapRow: View {
                 Text(l.main + l.frac).foregroundStyle(color).frame(width: 110, alignment: .trailing)
                 Text(t.main + t.frac).foregroundStyle(Theme.text2).frame(width: 110, alignment: .trailing)
             }
-            .font(.system(size: 15, weight: .medium, design: .rounded))
+            .font(.system(size: 15, weight: .regular, design: .rounded))
             .monospacedDigit()
             .frame(height: 36)
             Rectangle().fill(Color.white.opacity(0.08)).frame(height: 1)
@@ -628,16 +629,23 @@ struct Transport: View {
 
     var body: some View {
         HStack(alignment: .top, spacing: m.compact ? 26 : 36) {
+            // Side buttons that can do nothing right now step out of the way.
             LabeledCircle(label: "Reset", height: m.primary, enabled: model.canReset) {
                 CircleButton(symbol: "arrow.counterclockwise", size: m.side, help: "Reset (R)", enabled: model.canReset) { model.reset() }
             }
+            .opacity(model.canReset ? 1 : 0)
+            .allowsHitTesting(model.canReset)
             LabeledCircle(label: model.runningHere ? "Pause" : "Start", height: m.primary) {
                 PrimaryButton(running: model.runningHere, color: model.accent, size: m.primary) { model.toggle() }
             }
             LabeledCircle(label: rightLabel, height: m.primary, enabled: rightEnabled) {
                 CircleButton(symbol: rightSymbol, size: m.side, help: rightHelp, enabled: rightEnabled, action: right)
             }
+            .opacity(rightEnabled ? 1 : 0)
+            .allowsHitTesting(rightEnabled)
         }
+        .animation(.easeOut(duration: 0.2), value: model.canReset)
+        .animation(.easeOut(duration: 0.2), value: rightEnabled)
     }
 }
 
