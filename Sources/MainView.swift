@@ -443,7 +443,8 @@ struct TimerStage: View {
                         }
                         .frame(height: 4)
                         Text(model.timer.endDate.map { "Ends at \($0.formatted(date: .omitted, time: .shortened))" } ?? "Paused")
-                            .font(.system(size: 14, weight: .medium, design: .rounded))
+                            .font(.system(size: 14, weight: .regular, design: .rounded))
+                            .monospacedDigit()
                             .foregroundStyle(Theme.text2)
                     }
                 }
@@ -578,7 +579,7 @@ struct LapList: View {
                     }
                 }
             }
-            .scrollIndicators(overflow ? .automatic : .never)
+            .scrollIndicators(.never)  // a reserved scroller would shift the columns off their headers
             .frame(height: CGFloat(rows) * rowH)
             .mask(LinearGradient(stops: [.init(color: .black, location: 0),
                                          .init(color: .black, location: overflow ? 1 - 0.6 / CGFloat(rows) : 1),
