@@ -17,8 +17,8 @@ enum Theme {
     static let fill = Color.white.opacity(0.06)
     static let fillHover = Color.white.opacity(0.11)
     static let text = Color.white.opacity(0.94)
-    static let text2 = Color.white.opacity(0.62)
-    static let text3 = Color.white.opacity(0.38)
+    static let text2 = Color.white.opacity(0.70)
+    static let text3 = Color.white.opacity(0.50)
 
     static let clock = Color(hex: 0xE9E9EC)
     static let focus = Color(hex: 0xFF6A3D)

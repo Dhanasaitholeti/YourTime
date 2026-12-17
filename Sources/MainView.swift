@@ -251,7 +251,7 @@ struct ProgressTrack: View {
 
     var body: some View {
         ZStack(alignment: .leading) {
-            Capsule().fill(Color.white.opacity(0.10))
+            Capsule().fill(Color.white.opacity(0.14))
             Capsule().fill(color).frame(width: progress > 0 ? max(4, width * progress) : 0)
         }
         .frame(width: width, height: 4)
@@ -288,7 +288,7 @@ struct ClockFace: View {
                     Text(String(format: "%02d", c.second ?? 0))
                         .font(Theme.digits(fs * 0.26))
                         .monospacedDigit()
-                        .foregroundStyle(Color.white.opacity(0.5))
+                        .foregroundStyle(Color.white.opacity(0.6))
                 }
             }
             VStack(spacing: fs * 0.015) {
@@ -442,7 +442,7 @@ struct TimerStage: View {
                         if !m.compact {
                             Text("Type digits to set any time  ·  ↑ ↓ to change by a minute")
                                 .font(.system(size: 13, weight: .medium))
-                                .foregroundStyle(Color.white.opacity(0.5))
+                                .foregroundStyle(Color.white.opacity(0.6))
                         }
                     }
                 } else {
@@ -613,7 +613,7 @@ struct LapRow: View {
                 }
                 Spacer()
                 Text(l.main + l.frac).foregroundStyle(color).frame(width: 110, alignment: .trailing)
-                Text(t.main + t.frac).foregroundStyle(Theme.text3).frame(width: 110, alignment: .trailing)
+                Text(t.main + t.frac).foregroundStyle(Theme.text2).frame(width: 110, alignment: .trailing)
             }
             .font(.system(size: 15, weight: .medium, design: .rounded))
             .monospacedDigit()
@@ -658,8 +658,8 @@ struct LabeledCircle<Content: View>: View {
         VStack(spacing: 8) {
             content.frame(height: height)
             Text(label)
-                .font(.system(size: 12, weight: .medium))
-                .foregroundStyle(Color.white.opacity(enabled ? 0.55 : 0.25))
+                .font(.system(size: 13, weight: .medium))
+                .foregroundStyle(Color.white.opacity(enabled ? 0.65 : 0.32))
         }
         .frame(minWidth: 64)
     }
