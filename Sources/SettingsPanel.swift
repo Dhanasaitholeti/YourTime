@@ -113,6 +113,12 @@ struct SettingsPanel: View {
             .controlSize(.regular)
             .scrollContentBackground(.hidden)
             .contentMargins(.bottom, 28, for: .scrollContent)
+            .overlay(alignment: .bottom) {
+                // Fade at the bottom says the list continues.
+                LinearGradient(colors: [Theme.panel.opacity(0), Theme.panel], startPoint: .top, endPoint: .bottom)
+                    .frame(height: 28)
+                    .allowsHitTesting(false)
+            }
         }
         .background(Theme.panel.opacity(0.85))
         .background(.ultraThickMaterial)

@@ -6,7 +6,6 @@ struct MainView: View {
 
     var body: some View {
         GeometryReader { g in
-            let roomy = g.size.width > 1100
             ZStack {
                 Theme.bg.ignoresSafeArea()
                 WindowSetup().frame(width: 0, height: 0)
@@ -21,11 +20,9 @@ struct MainView: View {
                         .padding(.bottom, 22)
                         .opacity(model.controlsHidden ? 0 : 1)
                 }
-                .scaleEffect(model.showSettings ? 0.9 : 1)
-                .offset(x: model.showSettings && roomy ? -200 : 0)
 
                 if model.showSettings {
-                    Color.black.opacity(roomy ? 0.25 : 0.45)
+                    Color.black.opacity(0.5)
                         .ignoresSafeArea()
                         .contentShape(Rectangle())
                         .onTapGesture { model.toggleSettings() }
@@ -106,7 +103,7 @@ struct ModeSwitcher: View {
                     .frame(height: 30)
                     .background {
                         if on {
-                            Capsule().fill(Color.white.opacity(0.14))
+                            Capsule().fill(Color.white.opacity(0.18))
                                 .matchedGeometryEffect(id: "sel", in: ns)
                         }
                     }
@@ -294,7 +291,7 @@ struct ClockFace: View {
                         .foregroundStyle(Color.white.opacity(0.5))
                 }
             }
-            VStack(spacing: fs * 0.04) {
+            VStack(spacing: fs * 0.015) {
                 HStack(alignment: .lastTextBaseline, spacing: fs * 0.05) {
                     // Hidden copy on the left keeps the hours and minutes centred.
                     if side { sideStack.hidden() }
@@ -302,8 +299,8 @@ struct ClockFace: View {
                     if side { sideStack }
                 }
                 Text(ctx.date.formatted(.dateTime.weekday(.wide).month(.wide).day()))
-                    .font(.system(size: max(16, fs * 0.065), weight: .regular, design: .rounded))
-                    .foregroundStyle(Theme.text2)
+                    .font(.system(size: max(17, fs * 0.075), weight: .medium, design: .rounded))
+                    .foregroundStyle(Color.white.opacity(0.6))
             }
             .offset(y: -size.height * 0.05)
         }
