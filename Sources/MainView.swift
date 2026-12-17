@@ -526,7 +526,8 @@ struct StopwatchStage: View {
                     .foregroundStyle(Theme.text3)
                     .padding(.top, 14)
             } else {
-                LapList(laps: sw.laps, compact: m.compact)
+                LapList(laps: sw.laps, compact: m.compact, height: m.subSlot - 12)
+                    .padding(.top, 12)
             }
         } controls: {
             Transport(m: m, rightSymbol: "flag.fill", rightLabel: "Lap", rightHelp: "Mark a lap (L)",
@@ -540,8 +541,13 @@ struct LapList: View {
     @Environment(\.digitWidth) private var digitWidth
     let laps: [TimeInterval]
     let compact: Bool
+    let height: CGFloat
 
     var body: some View {
+        // Show whole rows only; fade the last one only when there are more below it.
+        let rowH: CGFloat = 37
+        let rows = max(1, Int((height - (compact ? 0 : 24)) / rowH))
+        let overflow = laps.count + 1 > rows
         let best = laps.count >= 2 ? laps.min() : nil
         let worst = laps.count >= 2 ? laps.max() : nil
         VStack(spacing: 0) {
@@ -573,9 +579,12 @@ struct LapList: View {
                     }
                 }
             }
-            .scrollIndicators(.never)
-            .mask(LinearGradient(stops: [.init(color: .black, location: 0), .init(color: .black, location: 0.8),
-                                         .init(color: .black.opacity(0), location: 1)], startPoint: .top, endPoint: .bottom))
+            .scrollIndicators(overflow ? .automatic : .never)
+            .frame(height: CGFloat(rows) * rowH)
+            .mask(LinearGradient(stops: [.init(color: .black, location: 0),
+                                         .init(color: .black, location: overflow ? 1 - 0.6 / CGFloat(rows) : 1),
+                                         .init(color: .black.opacity(overflow ? 0.15 : 1), location: 1)],
+                                 startPoint: .top, endPoint: .bottom))
         }
         .frame(width: min(460, max(420, digitWidth * 0.66)))
     }
