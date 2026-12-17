@@ -1,0 +1,12 @@
+# Shots
+
+All shots are app window screenshots taken from a fixed launch state (`YourTime --shot SNN`), window 1440x900 unless noted. No references: each shot is judged on the UI rubric.
+
+| Shot | State | What to judge |
+|---|---|---|
+| S01 | Clock mode, idle, controls visible | Big time legibility, date line, mode switcher, overall calm |
+| S02 | Pomodoro running mid-focus (about 18:42 left), 2 of 4 rounds done today | Accent color, progress track, round dots, primary button |
+| S03 | Timer idle with label "Tea", 4:00 set, presets row | Entry affordance, presets, label, clarity of how to set time |
+| S04 | Stopwatch running with 5 laps | Lap list layout, best/worst marking, digit stability |
+| S05 | Settings panel open over Pomodoro | Native controls, grouping, readability, panel styling |
+| S06 | Small window 820x520, timer running | Scaling, nothing clipped, controls fit |
