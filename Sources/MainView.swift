@@ -84,7 +84,7 @@ struct ModeSwitcher: View {
                         if showLabels {
                             Text(m.title)
                                 .font(.system(size: 13, weight: .medium))
-                                .foregroundStyle(on ? Theme.text : Theme.text2)
+                                .foregroundStyle(on ? Theme.text : Color.white.opacity(0.6))
                         }
                     }
                     .padding(.horizontal, showLabels ? 14 : 12)
@@ -271,8 +271,8 @@ struct ClockFace: View {
                 if !prefs.uses24h {
                     Text(h24 < 12 ? "AM" : "PM")
                         .padding(.top, fs * 0.02)
-                        .font(.system(size: fs * 0.13, weight: .medium, design: .rounded))
-                        .foregroundStyle(Color.white.opacity(0.5))
+                        .font(.system(size: fs * 0.13, weight: .light, design: .rounded))
+                        .foregroundStyle(Color.white.opacity(0.6))
                 }
                 if prefs.showSeconds {
                     if !prefs.uses24h { Spacer(minLength: 0) }
@@ -752,9 +752,9 @@ struct CircleButton: View {
         Button(action: action) {
             Image(systemName: symbol)
                 .font(.system(size: size * 0.32, weight: .semibold))
-                .foregroundStyle(Color.white.opacity(0.88))
+                .foregroundStyle(Color.white.opacity(0.92))
                 .frame(width: size, height: size)
-                .background(Circle().fill(hover && enabled ? Color.white.opacity(0.16) : Color.white.opacity(0.10)))
+                .background(Circle().fill(hover && enabled ? Color.white.opacity(0.19) : Color.white.opacity(0.13)))
                 .contentShape(Circle())
         }
         .buttonStyle(PressStyle())

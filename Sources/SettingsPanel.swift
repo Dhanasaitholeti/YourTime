@@ -9,22 +9,45 @@ struct SettingsPanel: View {
     @State private var confirmReset = false
 
     var body: some View {
-        VStack(spacing: 0) {
-            Form {
-                Section(header: header("Pomodoro")) {
+        TabView {
+            pane {
+                Section {
+                    Picker("Time format", selection: $prefs.clockFormat) {
+                        Text("System").tag(0)
+                        Text("12-hour").tag(1)
+                        Text("24-hour").tag(2)
+                    }
+                    Toggle("Show seconds", isOn: $prefs.showSeconds)
+                }
+                Section {
+                    Toggle("Open in full screen", isOn: $prefs.openFullscreen)
+                    Toggle("Hide controls while running", isOn: $prefs.autoHide)
+                    Toggle("Keep display awake while running", isOn: $prefs.keepAwake)
+                    Toggle("Show time in menu bar", isOn: $prefs.menuBarTime)
+                    Toggle("Notify when time is up", isOn: $prefs.notifications)
+                        .onChange(of: prefs.notifications) { _, on in if on { Notifier.requestAuth() } }
+                }
+            }
+            .tabItem { Label("General", systemImage: "gearshape") }
+
+            pane {
+                Section {
                     minutes("Focus", $prefs.focusMin, 1...180)
                     minutes("Short break", $prefs.shortMin, 1...60)
                     minutes("Long break", $prefs.longMin, 1...90)
                     stepper("Long break every", "\(prefs.roundsBeforeLong) focus rounds", $prefs.roundsBeforeLong, 2...12)
+                }
+                Section {
                     Toggle("Start breaks automatically", isOn: $prefs.autoStartBreaks)
                     Toggle("Start focus automatically", isOn: $prefs.autoStartFocus)
-                    stepper("Daily goal", "\(prefs.dailyGoal) sessions", $prefs.dailyGoal, 1...24)
+                }
+                Section {
+                    stepper("Daily goal", "\(prefs.dailyGoal) focus rounds", $prefs.dailyGoal, 1...24)
                     LabeledContent("Done today") {
                         HStack(spacing: 10) {
                             Text("\(prefs.today)").monospacedDigit()
                             Button("Reset…") { confirmReset = true }
                                 .controlSize(.small)
-                                .tint(.gray)
                                 .disabled(prefs.today == 0)
                                 .confirmationDialog("Reset today's count?", isPresented: $confirmReset) {
                                     Button("Reset", role: .destructive) { prefs.resetToday() }
@@ -34,31 +57,33 @@ struct SettingsPanel: View {
                         }
                     }
                 }
+            }
+            .tabItem { Label("Pomodoro", systemImage: "target") }
 
+            pane {
                 Section {
                     LabeledContent("Presets") {
                         TextField("Presets", text: $presetsText, prompt: Text("1, 5, 10, 25"))
                             .labelsHidden()
                             .textFieldStyle(.roundedBorder)
-                            .multilineTextAlignment(.trailing)
-                            .frame(width: 190)
+                            .frame(width: 200)
                             .focused($presetsFocused)
                     }
-                        .onChange(of: presetsText) { _, v in applyPresets(v) }
+                    .onChange(of: presetsText) { _, v in applyPresets(v) }
                     Toggle("Repeat when finished", isOn: $prefs.timerRepeat)
-                } header: {
-                    header("Timer")
                 } footer: {
-                    Text("Presets are minutes, separated by commas. In Timer you can also type digits to set any time.")
-                        .font(.system(size: 12))
-                        .foregroundStyle(Color.white.opacity(0.6))
+                    Text("Presets are minutes, separated by commas. You can also type digits in Timer to set any time.")
+                        .font(.callout)
+                        .foregroundStyle(.secondary)
                 }
+            }
+            .tabItem { Label("Timer", systemImage: "hourglass") }
 
-                Section(header: header("Sound")) {
+            pane {
+                Section {
                     Picker("Alert sound", selection: $prefs.sound) {
                         ForEach(Sounds.all, id: \.self) { Text($0).tag($0) }
                     }
-                    .tint(Color.white.opacity(0.85))
                     .onChange(of: prefs.sound) { _, _ in model.previewSound() }
                     LabeledContent("Volume") {
                         HStack(spacing: 8) {
@@ -68,48 +93,42 @@ struct SettingsPanel: View {
                             }
                             Image(systemName: "speaker.wave.3.fill").foregroundStyle(.secondary)
                         }
+                        .frame(width: 220)
                     }
                     stepper("Repeat alert", prefs.soundRepeats == 1 ? "Once" : "\(prefs.soundRepeats) times", $prefs.soundRepeats, 1...10)
                 }
+            }
+            .tabItem { Label("Sound", systemImage: "speaker.wave.2") }
 
-                Section(header: header("Clock")) {
-                    Picker("Time format", selection: $prefs.clockFormat) {
-                        Text("System").tag(0)
-                        Text("12-hour").tag(1)
-                        Text("24-hour").tag(2)
-                    }
-                    .tint(Color.white.opacity(0.85))
-                    Toggle("Show seconds", isOn: $prefs.showSeconds)
-                }
-
-                Section(header: header("General")) {
-                    Toggle("Open in full screen", isOn: $prefs.openFullscreen)
-                    Toggle("Hide controls while running", isOn: $prefs.autoHide)
-                    Toggle("Keep display awake while running", isOn: $prefs.keepAwake)
-                    Toggle("Show time in menu bar", isOn: $prefs.menuBarTime)
-                    Toggle("Notify when time is up", isOn: $prefs.notifications)
-                        .onChange(of: prefs.notifications) { _, on in if on { Notifier.requestAuth() } }
-                }
-
-                Section(header: header("Keyboard")) {
+            pane {
+                Section {
                     shortcut("Start or pause", "Space")
                     shortcut("Reset", "R")
                     shortcut("Skip phase", "S")
                     shortcut("Lap", "L")
+                    shortcut("Type a timer", "0 to 9")
+                    shortcut("Change timer by a minute", "↑ ↓")
                     shortcut("Switch mode", "⌘1 to ⌘4")
                     shortcut("Full screen", "F")
                 }
             }
-            .formStyle(.grouped)
-            .toggleStyle(.switch)
-            .controlSize(.regular)
-                    }
-        .frame(width: 520, height: 660)
+            .tabItem { Label("Keyboard", systemImage: "keyboard") }
+        }
+        .frame(width: 500)
         .background(SettingsWindowSetup())
         .onAppear {
             presetsText = prefs.timerPresets.map { String($0 / 60) }.joined(separator: ", ")
             DispatchQueue.main.async { presetsFocused = false; model.window?.makeFirstResponder(nil) }
         }
+    }
+
+    /// One settings pane: a grouped form sized to its content.
+    private func pane<C: View>(@ViewBuilder _ content: () -> C) -> some View {
+        Form { content() }
+            .formStyle(.grouped)
+            .toggleStyle(.switch)
+            .scrollDisabled(true)
+            .fixedSize(horizontal: false, vertical: true)
     }
 
     private func header(_ t: String) -> some View {
@@ -158,7 +177,6 @@ struct SettingsWindowSetup: NSViewRepresentable {
             super.viewDidMoveToWindow()
             guard let w = window else { return }
             w.collectionBehavior.insert(.fullScreenAuxiliary)
-            w.title = "YourTime Settings"
         }
     }
     func makeNSView(context: Context) -> NSView { Probe() }

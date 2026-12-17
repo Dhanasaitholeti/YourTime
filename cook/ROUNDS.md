@@ -243,3 +243,30 @@ Changes:
 - Stills now include title bars: real traffic lights on the main window, "YourTime Settings" title on S05; settings window 520 pt wide.
 
 Measured: self-test 17/17.
+
+Round 07 scores, eyeballed: critic median of 2
+
+| Shot | Layout | Type | Color | Polish | Clarity | vs r06 |
+|---|---|---|---|---|---|---|
+| S01 | 7.9 | 8.3 | 8.0 | 7.3 | 7.8 | -0.1 |
+| S02 | 8.0 | 8.1 | 7.9 | 7.5 | 8.1 | +0.0 |
+| S03 | 7.7 | 7.8 | 7.6 | 7.2 | 7.8 | -0.1 |
+| S04 | 7.3 | 7.8 | 7.7 | 7.1 | 7.7 | +0.1 |
+| S05 | 7.4 | 7.8 | 7.4 | 6.8 | 7.7 | +0.0 |
+| S06 | 7.4 | 7.7 | 7.9 | 7.3 | 8.1 | +0.0 |
+| S07 | 7.5 | 7.4 | 7.9 | 7.2 | 8.0 | +0.0 |
+
+A about 8.0, B about 7.2 (B trends down every round regardless of change; noted as critic variance). Both: Settings should use toolbar tabs.
+
+## Round 08
+
+Time: 21:46 to 21:50 | total elapsed 1.0h
+Focus: S05 structure (both critics asked for tabbed Settings).
+
+Changes:
+- Settings split into native toolbar tabs: General, Pomodoro, Timer, Sound, Keyboard; each pane sized to content (no clipped rows); window title is the pane name.
+- One noun: "focus rounds" for daily goal and long break interval.
+- Keyboard pane lists digit entry and arrow keys.
+- PM light weight at 60% white like the seconds; secondary buttons 13% fill, 92% glyph; unselected mode labels 60% white.
+
+Measured: self-test 17/17.
