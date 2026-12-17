@@ -335,7 +335,7 @@ final class Model: ObservableObject {
 
         if let a = alertMode, isRunning(a), now.timeIntervalSince(alertStarted) > 6 { alertMode = nil }
 
-        let hide = prefs.autoHide && runningHere && !showSettings && now.timeIntervalSince(lastMove) > 3
+        let hide = prefs.autoHide && (runningHere || mode == .clock) && !showSettings && now.timeIntervalSince(lastMove) > 3
         if hide != controlsHidden {
             withAnimation(.easeInOut(duration: 0.5)) { controlsHidden = hide }
             if hide { NSCursor.setHiddenUntilMouseMoves(true) }

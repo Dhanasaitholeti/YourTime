@@ -30,7 +30,7 @@ Exact words. Close an item only when a still or clip proves it.
 
 ## Round 01
 
-Time: 20:51 to 21:27 | total elapsed 0.6h
+Time: 20:51 to 21:13 | total elapsed 0.4h
 Usage: not readable
 Focus: user feedback (lag, bland, no timer options, basic Pomodoro), because all four inbox items open.
 

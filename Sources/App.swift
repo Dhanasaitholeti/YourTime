@@ -14,7 +14,8 @@ enum Launch {
     static let latencyOut = value("--latency-test")
     static let oldGesture = args.contains("--old-gesture")
     static let cpuOut = value("--cpu")
-    static var isAutomated: Bool { shot != nil || latencyOut != nil }
+    static let selfTestOut = value("--selftest")
+    static var isAutomated: Bool { shot != nil || latencyOut != nil || selfTestOut != nil }
 }
 
 @main
@@ -138,6 +139,8 @@ struct WindowSetup: NSViewRepresentable {
 
             if let shot = Launch.shot {
                 Shots.apply(shot, window: window)
+            } else if let out = Launch.selfTestOut {
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { SelfTest.run(out: out) }
             } else if let out = Launch.latencyOut {
                 window.setContentSize(NSSize(width: 1440, height: 900))
                 window.center()

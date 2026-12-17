@@ -10,7 +10,7 @@ struct SettingsPanel: View {
         VStack(spacing: 0) {
             HStack {
                 Text("Settings")
-                    .font(.system(size: 19, weight: .semibold, design: .rounded))
+                    .font(.system(size: 17, weight: .semibold, design: .rounded))
                 Spacer()
                 IconButton(symbol: "xmark", help: "Close (Esc)") { model.toggleSettings() }
             }
@@ -19,7 +19,7 @@ struct SettingsPanel: View {
             .padding(.bottom, 6)
 
             Form {
-                Section("Pomodoro") {
+                Section(header: header("Pomodoro")) {
                     minutes("Focus", $prefs.focusMin, 1...180)
                     minutes("Short break", $prefs.shortMin, 1...60)
                     minutes("Long break", $prefs.longMin, 1...90)
@@ -38,21 +38,29 @@ struct SettingsPanel: View {
                 }
 
                 Section {
-                    TextField("Presets", text: $presetsText, prompt: Text("1, 5, 10, 25"))
-                        .focused($presetsFocused)
+                    LabeledContent("Presets") {
+                        TextField("Presets", text: $presetsText, prompt: Text("1, 5, 10, 25"))
+                            .labelsHidden()
+                            .textFieldStyle(.roundedBorder)
+                            .multilineTextAlignment(.trailing)
+                            .frame(width: 190)
+                            .focused($presetsFocused)
+                    }
                         .onChange(of: presetsText) { _, v in applyPresets(v) }
                     Toggle("Repeat when finished", isOn: $prefs.timerRepeat)
                 } header: {
-                    Text("Timer")
+                    header("Timer")
                 } footer: {
                     Text("Presets are minutes, separated by commas. In Timer you can also type digits to set any time.")
-                        .foregroundStyle(.secondary)
+                        .font(.system(size: 12))
+                        .foregroundStyle(Color.white.opacity(0.6))
                 }
 
-                Section("Sound") {
+                Section(header: header("Sound")) {
                     Picker("Alert sound", selection: $prefs.sound) {
                         ForEach(Sounds.all, id: \.self) { Text($0).tag($0) }
                     }
+                    .tint(Color.white.opacity(0.85))
                     .onChange(of: prefs.sound) { _, _ in model.previewSound() }
                     LabeledContent("Volume") {
                         HStack(spacing: 8) {
@@ -66,16 +74,17 @@ struct SettingsPanel: View {
                     stepper("Play", prefs.soundRepeats == 1 ? "Once" : "\(prefs.soundRepeats) times", $prefs.soundRepeats, 1...10)
                 }
 
-                Section("Clock") {
+                Section(header: header("Clock")) {
                     Picker("Time format", selection: $prefs.clockFormat) {
                         Text("System").tag(0)
                         Text("12-hour").tag(1)
                         Text("24-hour").tag(2)
                     }
+                    .tint(Color.white.opacity(0.85))
                     Toggle("Show seconds", isOn: $prefs.showSeconds)
                 }
 
-                Section("General") {
+                Section(header: header("General")) {
                     Toggle("Open in full screen", isOn: $prefs.openFullscreen)
                     Toggle("Hide controls while running", isOn: $prefs.autoHide)
                     Toggle("Keep display awake while running", isOn: $prefs.keepAwake)
@@ -84,7 +93,7 @@ struct SettingsPanel: View {
                         .onChange(of: prefs.notifications) { _, on in if on { Notifier.requestAuth() } }
                 }
 
-                Section("Keyboard") {
+                Section(header: header("Keyboard")) {
                     shortcut("Start or pause", "Space")
                     shortcut("Reset", "R")
                     shortcut("Skip phase", "S")
@@ -95,14 +104,22 @@ struct SettingsPanel: View {
             }
             .formStyle(.grouped)
             .scrollContentBackground(.hidden)
+            .contentMargins(.bottom, 28, for: .scrollContent)
         }
-        .background(Theme.panel)
+        .background(Theme.panel.opacity(0.82))
+        .background(.ultraThickMaterial)
         .overlay(alignment: .leading) { Rectangle().fill(Theme.stroke).frame(width: 1) }
         .shadow(color: .black.opacity(0.5), radius: 30, x: -10)
         .onAppear {
             presetsText = prefs.timerPresets.map { String($0 / 60) }.joined(separator: ", ")
             DispatchQueue.main.async { presetsFocused = false; model.window?.makeFirstResponder(nil) }
         }
+    }
+
+    private func header(_ t: String) -> some View {
+        Text(t)
+            .font(.system(size: 13, weight: .semibold, design: .rounded))
+            .foregroundStyle(Color.white.opacity(0.55))
     }
 
     private func minutes(_ title: String, _ value: Binding<Int>, _ range: ClosedRange<Int>) -> some View {

@@ -5,33 +5,39 @@ struct MainView: View {
     @EnvironmentObject var model: Model
 
     var body: some View {
-        ZStack {
-            Backdrop(accent: model.accent)
-            WindowSetup().frame(width: 0, height: 0)
+        GeometryReader { g in
+            let roomy = g.size.width > 1100
+            ZStack {
+                Theme.bg.ignoresSafeArea()
+                WindowSetup().frame(width: 0, height: 0)
 
-            VStack(spacing: 0) {
-                TopBar()
-                    .frame(height: 72)
-                    .opacity(model.controlsHidden ? 0 : 1)
-                CenterStage()
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-                BottomBar()
-                    .opacity(model.controlsHidden ? 0 : 1)
-            }
-
-            if model.showSettings {
-                Color.black.opacity(0.4)
-                    .ignoresSafeArea()
-                    .contentShape(Rectangle())
-                    .onTapGesture { model.toggleSettings() }
-                    .transition(.opacity)
-                HStack(spacing: 0) {
-                    Spacer(minLength: 0)
-                    SettingsPanel()
-                        .frame(width: 400)
-                        .transition(.move(edge: .trailing))
+                VStack(spacing: 0) {
+                    TopBar(compact: g.size.width < 900)
+                        .frame(height: 72)
+                        .opacity(model.controlsHidden ? 0 : 1)
+                    Stage()
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    ElsewhereRow()
+                        .padding(.bottom, 22)
+                        .opacity(model.controlsHidden ? 0 : 1)
                 }
-                .ignoresSafeArea()
+                .scaleEffect(model.showSettings ? 0.9 : 1)
+                .offset(x: model.showSettings && roomy ? -200 : 0)
+
+                if model.showSettings {
+                    Color.black.opacity(roomy ? 0.25 : 0.45)
+                        .ignoresSafeArea()
+                        .contentShape(Rectangle())
+                        .onTapGesture { model.toggleSettings() }
+                        .transition(.opacity)
+                    HStack(spacing: 0) {
+                        Spacer(minLength: 0)
+                        SettingsPanel()
+                            .frame(width: 400)
+                            .transition(.move(edge: .trailing))
+                    }
+                    .ignoresSafeArea()
+                }
             }
         }
         .foregroundStyle(Theme.text)
@@ -52,46 +58,33 @@ struct OldGesture: ViewModifier {
     }
 }
 
-struct Backdrop: View {
-    let accent: Color
-    var body: some View {
-        ZStack {
-            Theme.bg
-            LinearGradient(stops: [.init(color: accent.opacity(0), location: 0),
-                                   .init(color: accent.opacity(0.025), location: 0.45),
-                                   .init(color: accent.opacity(0.07), location: 1)],
-                           startPoint: UnitPoint(x: 0.5, y: 0.25), endPoint: .bottom)
-        }
-        .ignoresSafeArea()
-        .animation(.easeInOut(duration: 0.5), value: accent)
-    }
-}
-
 // MARK: - Top bar
 
 struct TopBar: View {
     @EnvironmentObject var model: Model
+    let compact: Bool
 
     var body: some View {
         HStack {
-            Color.clear.frame(width: 120, height: 1)
-            Spacer(minLength: 12)
-            ModeSwitcher()
-            Spacer(minLength: 12)
+            Color.clear.frame(width: compact ? 70 : 120, height: 1)
+            Spacer(minLength: 8)
+            ModeSwitcher(showLabels: !compact)
+            Spacer(minLength: 8)
             HStack(spacing: 8) {
                 IconButton(symbol: "gearshape", help: "Settings (⌘,)") { model.toggleSettings() }
                 IconButton(symbol: model.isFullscreen ? "arrow.down.right.and.arrow.up.left" : "arrow.up.left.and.arrow.down.right",
                            help: "Full screen (F)") { model.toggleFullscreen() }
             }
-            .frame(width: 120, alignment: .trailing)
+            .frame(width: compact ? 70 : 120, alignment: .trailing)
         }
-        .padding(.horizontal, 22)
-        .padding(.top, 10)
+        .padding(.horizontal, 20)
+        .padding(.top, 8)
     }
 }
 
 struct ModeSwitcher: View {
     @EnvironmentObject var model: Model
+    let showLabels: Bool
     @Namespace private var ns
 
     var body: some View {
@@ -101,17 +94,19 @@ struct ModeSwitcher: View {
                 Button { model.select(m) } label: {
                     HStack(spacing: 7) {
                         Image(systemName: m.symbol)
-                            .font(.system(size: 12, weight: .semibold))
-                            .foregroundStyle(on ? model.accent : Theme.text3)
-                        Text(m.title)
-                            .font(.system(size: 13, weight: .medium))
-                            .foregroundStyle(on ? Theme.text : Theme.text2)
+                            .font(.system(size: 13, weight: .semibold))
+                            .foregroundStyle(on ? model.accent : Theme.text2)
+                        if showLabels {
+                            Text(m.title)
+                                .font(.system(size: 13, weight: .semibold))
+                                .foregroundStyle(on ? Theme.text : Theme.text2)
+                        }
                     }
-                    .padding(.horizontal, 14)
-                    .frame(height: 32)
+                    .padding(.horizontal, showLabels ? 14 : 12)
+                    .frame(height: 30)
                     .background {
                         if on {
-                            Capsule().fill(Color.white.opacity(0.11))
+                            Capsule().fill(Color.white.opacity(0.12))
                                 .matchedGeometryEffect(id: "sel", in: ns)
                         }
                     }
@@ -128,15 +123,40 @@ struct ModeSwitcher: View {
                 }
             }
         }
-        .padding(4)
+        .padding(3)
         .background(Capsule().fill(Theme.fill))
         .overlay(Capsule().strokeBorder(Theme.stroke))
     }
 }
 
-// MARK: - Center
+// MARK: - Stage
 
-struct CenterStage: View {
+/// Shared measurements so the hero digits sit at the same height in every timer mode.
+struct Metrics {
+    let fs: CGFloat
+    let compact: Bool
+    let primary: CGFloat
+    let side: CGFloat
+    let topSlot: CGFloat
+    let subSlot: CGFloat
+    let gap: CGFloat
+
+    /// One digit size for every timer mode, sized so the widest layout
+    /// (stopwatch MM:SS with centiseconds on both sides for balance) fits.
+    init(_ size: CGSize) {
+        let widestEm = emWidth("00:00") + 2 * 0.42 * emWidth(".00")
+        compact = size.height < 600
+        primary = compact ? 60 : 76
+        side = compact ? 44 : 52
+        topSlot = compact ? 34 : 44
+        subSlot = compact ? 64 : 140
+        gap = compact ? 14 : 28
+        let fixed = topSlot + subSlot + gap + primary + 22 + 16
+        fs = max(44, min((size.height - fixed) / 1.06, size.height * 0.42, (size.width - 96) / widestEm))
+    }
+}
+
+struct Stage: View {
     @EnvironmentObject var model: Model
 
     var body: some View {
@@ -144,9 +164,9 @@ struct CenterStage: View {
             Group {
                 switch model.mode {
                 case .clock: ClockFace(size: g.size)
-                case .pomodoro: PomodoroFace(size: g.size)
-                case .timer: TimerFace(size: g.size)
-                case .stopwatch: StopwatchFace(size: g.size)
+                case .pomodoro: PomodoroStage(m: Metrics(g.size), width: g.size.width)
+                case .timer: TimerStage(m: Metrics(g.size), width: g.size.width)
+                case .stopwatch: StopwatchStage(m: Metrics(g.size), width: g.size.width)
                 }
             }
             .frame(width: g.size.width, height: g.size.height)
@@ -156,26 +176,45 @@ struct CenterStage: View {
     }
 }
 
-/// Font size that fits `text` in the area, capped by a share of the height.
-func fitSize(_ text: String, in s: CGSize, heightShare: CGFloat) -> CGFloat {
-    min(s.height * heightShare, (s.width - 96) / max(1, emWidth(text)))
+/// Top slot, digits, sub slot, then transport controls, as one centred column.
+struct StageColumn<Top: View, Digits: View, Sub: View, Controls: View>: View {
+    let m: Metrics
+    @ViewBuilder var top: Top
+    @ViewBuilder var digits: Digits
+    @ViewBuilder var sub: Sub
+    @ViewBuilder var controls: Controls
+    @EnvironmentObject var model: Model
+
+    var body: some View {
+        VStack(spacing: 0) {
+            top.frame(height: m.topSlot)
+            digits.frame(height: m.fs * 1.06)
+            sub.frame(height: m.subSlot, alignment: .top)
+            Color.clear.frame(height: m.gap)
+            controls.opacity(model.controlsHidden ? 0 : 1)
+        }
+    }
 }
 
 struct BigDigits: View {
     let text: String
     let size: CGFloat
     var color: Color = Theme.text
-    var animate = true
+    var tabular = true
 
     var body: some View {
         Text(text)
             .font(Theme.digits(size))
-            .monospacedDigit()
+            .monospacedDigit(tabular)
             .tracking(-size * 0.015)
             .foregroundStyle(color)
             .lineLimit(1)
             .fixedSize()
     }
+}
+
+extension Text {
+    func monospacedDigit(_ on: Bool) -> Text { on ? self.monospacedDigit() : self }
 }
 
 struct ProgressTrack: View {
@@ -185,10 +224,10 @@ struct ProgressTrack: View {
 
     var body: some View {
         ZStack(alignment: .leading) {
-            Capsule().fill(Color.white.opacity(0.08))
-            Capsule().fill(color).frame(width: progress > 0 ? max(4, width * progress) : 0)
+            Capsule().fill(Color.white.opacity(0.09))
+            Capsule().fill(color).frame(width: progress > 0 ? max(5, width * progress) : 0)
         }
-        .frame(width: width, height: 4)
+        .frame(width: width, height: 5)
     }
 }
 
@@ -208,17 +247,17 @@ struct ClockFace: View {
             let h24 = c.hour ?? 0
             let h = prefs.uses24h ? h24 : (h24 % 12 == 0 ? 12 : h24 % 12)
             let hm = prefs.uses24h ? String(format: "%02d:%02d", h, c.minute ?? 0) : String(format: "%d:%02d", h, c.minute ?? 0)
-            let extraEm: CGFloat = (prefs.showSeconds ? 0.6 : 0) + (prefs.uses24h ? 0 : 0.55)
-            let fs = min(size.height * 0.46, (size.width - 120) / (emWidth(hm) + extraEm))
+            let extraEm: CGFloat = (prefs.showSeconds || !prefs.uses24h) ? 0.7 : 0
+            let fs = min(size.height * 0.5, (size.width - 120) / (emWidth(hm) + extraEm))
 
-            VStack(spacing: fs * 0.1) {
-                HStack(alignment: .firstTextBaseline, spacing: fs * 0.06) {
-                    BigDigits(text: hm, size: fs)
+            VStack(spacing: fs * 0.05) {
+                HStack(alignment: .firstTextBaseline, spacing: fs * 0.05) {
+                    BigDigits(text: hm, size: fs, tabular: false)
                     if prefs.showSeconds || !prefs.uses24h {
-                        VStack(alignment: .leading, spacing: fs * 0.02) {
+                        VStack(alignment: .leading, spacing: fs * 0.01) {
                             if !prefs.uses24h {
                                 Text(h24 < 12 ? "AM" : "PM")
-                                    .font(.system(size: fs * 0.13, weight: .medium, design: .rounded))
+                                    .font(.system(size: fs * 0.12, weight: .medium, design: .rounded))
                                     .foregroundStyle(Theme.text2)
                             }
                             if prefs.showSeconds {
@@ -231,43 +270,61 @@ struct ClockFace: View {
                     }
                 }
                 Text(ctx.date.formatted(.dateTime.weekday(.wide).month(.wide).day()))
-                    .font(.system(size: max(15, fs * 0.075), weight: .regular, design: .rounded))
+                    .font(.system(size: max(16, fs * 0.065), weight: .regular, design: .rounded))
                     .foregroundStyle(Theme.text2)
             }
+            .offset(y: -size.height * 0.03)
         }
     }
 }
 
 // MARK: Pomodoro
 
-struct PomodoroFace: View {
+struct PomodoroStage: View {
     @EnvironmentObject var model: Model
     @EnvironmentObject var prefs: Prefs
-    let size: CGSize
+    let m: Metrics
+    let width: CGFloat
 
     var body: some View {
         let ringing = model.alertMode == .pomodoro
-        TimelineView(.animation(minimumInterval: 0.2, paused: !(model.pomo.running || ringing))) { ctx in
-            let text = formatDuration(model.pomo.remaining(at: ctx.date))
-            let fs = fitSize("00:00", in: size, heightShare: 0.40)
-            VStack(spacing: 0) {
-                PhaseChip(phase: model.phase)
-                    .padding(.bottom, fs * 0.08)
-                BigDigits(text: text, size: fs)
+        let trackW = min(width * 0.6, m.fs * emWidth("00:00") * 0.94)
+        StageColumn(m: m) {
+            PhaseChip(phase: model.phase)
+        } digits: {
+            TimelineView(.animation(minimumInterval: 0.2, paused: !(model.pomo.running || ringing))) { ctx in
+                BigDigits(text: formatDuration(model.pomo.remaining(at: ctx.date)), size: m.fs)
                     .opacity(blink(ringing, ctx.date))
-                ProgressTrack(progress: model.pomo.progress(at: ctx.date), color: model.phase.color,
-                              width: min(size.width * 0.5, fs * 2.6))
-                    .padding(.top, fs * 0.06)
-                HStack(spacing: 18) {
-                    RoundDots(done: model.cycleDone, total: prefs.roundsBeforeLong,
-                              inFocus: model.phase == .focus)
-                    Text("\(prefs.today) of \(prefs.dailyGoal) today")
-                        .font(.system(size: 14, weight: .medium, design: .rounded))
-                        .foregroundStyle(prefs.today >= prefs.dailyGoal ? Theme.rest : Theme.text2)
-                        .monospacedDigit()
-                }
-                .padding(.top, 26)
             }
+        } sub: {
+            VStack(spacing: m.compact ? 12 : 24) {
+                TimelineView(.animation(minimumInterval: 0.5, paused: !model.pomo.running)) { ctx in
+                    ProgressTrack(progress: model.pomo.progress(at: ctx.date), color: model.phase.color, width: trackW)
+                }
+                .frame(height: 5)
+                HStack(spacing: 12) {
+                    RoundDots(done: model.cycleDone, total: prefs.roundsBeforeLong, inFocus: model.phase == .focus)
+                    Text(roundText)
+                        .foregroundStyle(Theme.text2)
+                    Text("·").foregroundStyle(Theme.text3)
+                    Text("\(prefs.today) of \(prefs.dailyGoal) today")
+                        .foregroundStyle(prefs.today >= prefs.dailyGoal ? Theme.rest : Theme.text2)
+                }
+                .font(.system(size: 14, weight: .medium, design: .rounded))
+                .monospacedDigit()
+            }
+            .padding(.top, m.compact ? 6 : 14)
+        } controls: {
+            Transport(m: m, rightSymbol: "forward.end.fill", rightLabel: "Skip", rightHelp: "Skip to the next phase (S)") { model.skip() }
+        }
+    }
+
+    private var roundText: String {
+        let total = prefs.roundsBeforeLong
+        switch model.phase {
+        case .focus: return "Round \(min(model.cycleDone + 1, total)) of \(total)"
+        case .shortBreak: return "Break after round \(model.cycleDone)"
+        case .longBreak: return "Long break"
         }
     }
 }
@@ -276,14 +333,14 @@ struct PhaseChip: View {
     let phase: Phase
     var body: some View {
         HStack(spacing: 8) {
-            Circle().fill(phase.color).frame(width: 8, height: 8)
+            Circle().fill(phase.color).frame(width: 7, height: 7)
             Text(phase.title)
                 .font(.system(size: 14, weight: .semibold, design: .rounded))
+                .foregroundStyle(phase.color)
         }
         .padding(.horizontal, 14)
         .frame(height: 30)
-        .background(Capsule().fill(phase.color.opacity(0.14)))
-        .overlay(Capsule().strokeBorder(phase.color.opacity(0.25)))
+        .background(Capsule().fill(phase.color.opacity(0.13)))
     }
 }
 
@@ -293,82 +350,86 @@ struct RoundDots: View {
     let inFocus: Bool
 
     var body: some View {
-        HStack(spacing: 8) {
+        HStack(spacing: 6) {
             ForEach(0..<max(1, total), id: \.self) { i in
-                if i < done {
-                    Circle().fill(Theme.focus)
-                } else if i == done && inFocus {
-                    Circle().strokeBorder(Theme.focus, lineWidth: 1.5)
-                } else {
-                    Circle().fill(Color.white.opacity(0.14))
+                Group {
+                    if i < done {
+                        Circle().fill(Theme.focus)
+                    } else if i == done && inFocus {
+                        Circle().strokeBorder(Theme.focus, lineWidth: 1.5)
+                    } else {
+                        Circle().fill(Color.white.opacity(0.16))
+                    }
                 }
+                .frame(width: 8, height: 8)
             }
-            .frame(width: 9, height: 9)
         }
-        .help("\(done) of \(total) focus sessions before a long break")
+        .help("Focus rounds before a long break")
     }
 }
 
 // MARK: Timer
 
-struct TimerFace: View {
+struct TimerStage: View {
     @EnvironmentObject var model: Model
     @EnvironmentObject var prefs: Prefs
-    let size: CGSize
+    let m: Metrics
+    let width: CGFloat
     @State private var editingLabel = false
 
     var body: some View {
         let ringing = model.alertMode == .timer
         let idle = model.timer.isFresh && !ringing
-        TimelineView(.animation(minimumInterval: 0.2, paused: !(model.timer.running || ringing))) { ctx in
-            let entering = model.timerEntry != nil
-            let text = entering ? model.entryText : formatDuration(model.timer.remaining(at: ctx.date))
-            let fs = fitSize(text.count > 5 ? "0:00:00" : "00:00", in: size, heightShare: 0.38)
-            VStack(spacing: 0) {
-                Button { editingLabel = true } label: {
-                    HStack(spacing: 6) {
-                        if prefs.timerLabel.isEmpty {
-                            Image(systemName: "pencil").font(.system(size: 12, weight: .semibold))
-                        }
-                        Text(prefs.timerLabel.isEmpty ? "Add label" : prefs.timerLabel)
-                            .font(.system(size: 18, weight: .medium, design: .rounded))
-                    }
-                    .foregroundStyle(prefs.timerLabel.isEmpty ? Theme.text3 : Theme.text2)
-                    .padding(.horizontal, 12)
-                    .frame(height: 30)
-                    .contentShape(Capsule())
+        let entering = model.timerEntry != nil
+        StageColumn(m: m) {
+            Button { editingLabel = true } label: {
+                HStack(spacing: 7) {
+                    Image(systemName: prefs.timerLabel.isEmpty ? "plus" : "pencil")
+                        .font(.system(size: 11, weight: .bold))
+                    Text(prefs.timerLabel.isEmpty ? "Add label" : prefs.timerLabel)
+                        .font(.system(size: 16, weight: .semibold, design: .rounded))
                 }
-                .buttonStyle(PressStyle())
-                .popover(isPresented: $editingLabel, arrowEdge: .bottom) { LabelEditor(done: { editingLabel = false }) }
-                .padding(.bottom, fs * 0.04)
-
-                BigDigits(text: text, size: fs, color: entering ? Theme.timer : Theme.text, animate: !entering)
+                .foregroundStyle(prefs.timerLabel.isEmpty ? Theme.text3 : Theme.text2)
+                .padding(.horizontal, 14)
+                .frame(height: 30)
+                .background(Capsule().fill(Theme.fill))
+                .contentShape(Capsule())
+            }
+            .buttonStyle(PressStyle())
+            .help("Name this timer")
+            .popover(isPresented: $editingLabel, arrowEdge: .bottom) { LabelEditor(done: { editingLabel = false }) }
+        } digits: {
+            TimelineView(.animation(minimumInterval: 0.2, paused: !(model.timer.running || ringing))) { ctx in
+                let text = entering ? model.entryText : formatDuration(model.timer.remaining(at: ctx.date))
+                BigDigits(text: text, size: m.fs, color: entering ? Theme.timer : Theme.text)
                     .opacity(blink(ringing, ctx.date))
-
-                ProgressTrack(progress: model.timer.progress(at: ctx.date), color: Theme.timer,
-                              width: min(size.width * 0.5, fs * 2.6))
-                    .padding(.top, fs * 0.06)
-                    .opacity(idle || entering ? 0 : 1)
-
-                Group {
-                    if entering {
-                        Text("Return to set  ·  Esc to cancel")
-                            .font(.system(size: 13, weight: .medium))
-                            .foregroundStyle(Theme.text3)
-                            .frame(height: 34)
-                    } else if idle {
-                        VStack(spacing: 14) {
-                            PresetsRow()
-                            Text("Type digits for any time  ·  ↑ ↓ adjust by a minute")
-                                .font(.system(size: 12, weight: .medium))
+            }
+        } sub: {
+            Group {
+                if entering {
+                    Text("Return to set  ·  Esc to cancel")
+                        .font(.system(size: 14, weight: .medium))
+                        .foregroundStyle(Theme.text2)
+                } else if idle {
+                    VStack(spacing: m.compact ? 8 : 16) {
+                        PresetsRow(compact: m.compact)
+                        if !m.compact {
+                            Text("Type any time, like 1 5 0 0 for 15 minutes  ·  ↑ ↓ change by a minute")
+                                .font(.system(size: 13, weight: .medium))
                                 .foregroundStyle(Theme.text3)
                         }
-                    } else {
-                        Color.clear.frame(height: 34)
                     }
+                } else {
+                    TimelineView(.animation(minimumInterval: 0.5, paused: !model.timer.running)) { ctx in
+                        ProgressTrack(progress: model.timer.progress(at: ctx.date), color: Theme.timer,
+                                      width: min(width * 0.6, m.fs * emWidth(formatDuration(model.timer.duration)) * 0.94))
+                    }
+                    .frame(height: 5)
                 }
-                .padding(.top, 24)
             }
+            .padding(.top, m.compact ? 6 : 14)
+        } controls: {
+            Transport(m: m, rightSymbol: "plus", rightLabel: "1 min", rightHelp: "Add one minute") { model.addMinute() }
         }
     }
 }
@@ -391,125 +452,186 @@ struct LabelEditor: View {
 struct PresetsRow: View {
     @EnvironmentObject var model: Model
     @EnvironmentObject var prefs: Prefs
+    var compact = false
 
     var body: some View {
         HStack(spacing: 8) {
-            ForEach(prefs.timerPresets, id: \.self) { s in
+            ForEach(compact ? Array(prefs.timerPresets.prefix(5)) : prefs.timerPresets, id: \.self) { s in
                 let on = Int(model.timer.duration) == s
                 Button { model.setTimer(seconds: s) } label: {
                     Text(presetTitle(s))
-                        .font(.system(size: 13, weight: .medium, design: .rounded))
-                        .foregroundStyle(on ? Theme.timer : Theme.text2)
-                        .padding(.horizontal, 12)
-                        .frame(height: 30)
-                        .background(Capsule().fill(on ? Theme.timer.opacity(0.14) : Theme.fill))
-                        .overlay(Capsule().strokeBorder(on ? Theme.timer.opacity(0.35) : Theme.stroke))
+                        .font(.system(size: 14, weight: .semibold, design: .rounded))
+                        .foregroundStyle(on ? Theme.timer : Color.white.opacity(0.78))
+                        .padding(.horizontal, 14)
+                        .frame(height: 32)
+                        .background(Capsule().fill(on ? Theme.timer.opacity(0.15) : Theme.fill))
+                        .overlay(Capsule().strokeBorder(on ? Theme.timer.opacity(0.5) : Theme.stroke))
                         .contentShape(Capsule())
                 }
                 .buttonStyle(PressStyle())
             }
         }
-        .frame(height: 34)
-        .help("Or type digits to set any time, and use ↑ ↓ to adjust by a minute")
     }
 }
 
 // MARK: Stopwatch
 
-struct StopwatchFace: View {
+struct StopwatchStage: View {
     @EnvironmentObject var model: Model
-    let size: CGSize
+    let m: Metrics
+    let width: CGFloat
 
     var body: some View {
         let sw = model.stopwatch
-        TimelineView(.animation(minimumInterval: 1.0 / 30, paused: !sw.running)) { ctx in
-            let e = sw.elapsed(at: ctx.date)
-            let t = formatStopwatch(e)
-            let hasLaps = !sw.laps.isEmpty
-            let fs = min(size.height * (hasLaps ? 0.27 : 0.40), (size.width - 120) / (emWidth(t.main) + 0.62 * 2 * 0.5 + 0.2))
-            VStack(spacing: 0) {
+        StageColumn(m: m) {
+            Color.clear
+        } digits: {
+            TimelineView(.animation(minimumInterval: 1.0 / 30, paused: !sw.running)) { ctx in
+                let t = formatStopwatch(sw.elapsed(at: ctx.date))
                 HStack(alignment: .firstTextBaseline, spacing: 0) {
-                    BigDigits(text: t.main, size: fs, animate: false)
+                    // A hidden copy of the fraction on the left keeps MM:SS centred.
+                    Text(t.frac).font(Theme.digits(m.fs * 0.42)).monospacedDigit().hidden()
+                    BigDigits(text: t.main, size: m.fs)
                     Text(t.frac)
-                        .font(Theme.digits(fs * 0.5))
+                        .font(Theme.digits(m.fs * 0.42))
                         .monospacedDigit()
-                        .foregroundStyle(Theme.text3)
-                }
-                if hasLaps {
-                    LapList(laps: sw.laps, current: e - sw.laps.reduce(0, +), total: e)
-                        .frame(width: min(560, size.width * 0.7), height: min(260, size.height * 0.42))
-                        .padding(.top, 20)
+                        .foregroundStyle(Theme.text2)
                 }
             }
+        } sub: {
+            if sw.laps.isEmpty {
+                Text(sw.running ? "Press L or the flag to mark a lap" : " ")
+                    .font(.system(size: 13, weight: .medium))
+                    .foregroundStyle(Theme.text3)
+                    .padding(.top, 14)
+            } else {
+                LapList(laps: sw.laps, compact: m.compact)
+                    .frame(width: min(500, width * 0.7))
+            }
+        } controls: {
+            Transport(m: m, rightSymbol: "flag.fill", rightLabel: "Lap", rightHelp: "Mark a lap (L)",
+                      rightEnabled: sw.running) { model.lap() }
         }
     }
 }
 
 struct LapList: View {
+    @EnvironmentObject var model: Model
     let laps: [TimeInterval]
-    let current: TimeInterval
-    let total: TimeInterval
+    let compact: Bool
 
     var body: some View {
         let best = laps.count >= 2 ? laps.min() : nil
         let worst = laps.count >= 2 ? laps.max() : nil
-        ScrollView {
-            LazyVStack(spacing: 0) {
-                row("Lap \(laps.count + 1)", current, total, color: Theme.text2)
-                ForEach(Array(laps.enumerated().reversed()), id: \.offset) { i, lap in
-                    let upTo = laps[0...i].reduce(0, +)
-                    let c: Color = lap == best ? Theme.best : (lap == worst ? Theme.worst : Theme.text)
-                    row("Lap \(i + 1)", lap, upTo, color: c)
+        VStack(spacing: 0) {
+            if !compact {
+                HStack {
+                    Text("Lap")
+                    Spacer()
+                    Text("Split").frame(width: 110, alignment: .trailing)
+                    Text("Total").frame(width: 110, alignment: .trailing)
+                }
+                .font(.system(size: 12, weight: .medium))
+                .foregroundStyle(Theme.text3)
+                .frame(height: 24)
+            }
+            ScrollView {
+                LazyVStack(spacing: 0) {
+                    // Live lap is the only part that redraws every frame.
+                    TimelineView(.animation(minimumInterval: 1.0 / 15, paused: !model.stopwatch.running)) { ctx in
+                        let total = model.stopwatch.elapsed(at: ctx.date)
+                        LapRow(name: "Lap \(laps.count + 1)", tag: nil, lap: total - laps.reduce(0, +), total: total,
+                               color: Theme.text, nameColor: Theme.text)
+                    }
+                    ForEach(Array(laps.enumerated().reversed()), id: \.offset) { i, lap in
+                        let isBest = lap == best, isWorst = lap == worst
+                        LapRow(name: "Lap \(i + 1)", tag: isBest ? "Fastest" : (isWorst ? "Slowest" : nil),
+                               lap: lap, total: laps[0...i].reduce(0, +),
+                               color: isBest ? Theme.best : (isWorst ? Theme.worst : Theme.text2),
+                               nameColor: Theme.text2)
+                    }
                 }
             }
-        }
-        .scrollIndicators(.never)
-        .mask(LinearGradient(colors: [.black, .black, .black.opacity(0)], startPoint: .top, endPoint: .bottom))
-    }
-
-    private func row(_ name: String, _ lap: TimeInterval, _ upTo: TimeInterval, color: Color) -> some View {
-        let l = formatStopwatch(lap), u = formatStopwatch(upTo)
-        return VStack(spacing: 0) {
-            HStack {
-                Text(name).foregroundStyle(Theme.text2)
-                Spacer()
-                Text(l.main + l.frac).foregroundStyle(color)
-                Text(u.main + u.frac).foregroundStyle(Theme.text3).frame(width: 120, alignment: .trailing)
-            }
-            .font(.system(size: 15, weight: .medium, design: .rounded))
-            .monospacedDigit()
-            .frame(height: 40)
-            Rectangle().fill(Theme.stroke).frame(height: 1)
+            .scrollIndicators(.automatic)
+            .mask(LinearGradient(stops: [.init(color: .black, location: 0), .init(color: .black, location: 0.8),
+                                         .init(color: .black.opacity(0), location: 1)], startPoint: .top, endPoint: .bottom))
         }
     }
 }
 
-// MARK: - Bottom bar
-
-struct BottomBar: View {
-    @EnvironmentObject var model: Model
+struct LapRow: View {
+    let name: String
+    let tag: String?
+    let lap: TimeInterval
+    let total: TimeInterval
+    let color: Color
+    let nameColor: Color
 
     var body: some View {
-        VStack(spacing: 18) {
-            ElsewhereRow()
-            if model.mode != .clock {
-                HStack(spacing: 30) {
-                    CircleButton(symbol: "arrow.counterclockwise", help: "Reset (R)", enabled: model.canReset) { model.reset() }
-                    PrimaryButton(running: model.runningHere, color: model.accent) { model.toggle() }
-                    switch model.mode {
-                    case .pomodoro:
-                        CircleButton(symbol: "forward.end.fill", help: "Skip to next phase (S)") { model.skip() }
-                    case .stopwatch:
-                        CircleButton(symbol: "flag.fill", help: "Lap (L)", enabled: model.stopwatch.running) { model.lap() }
-                    default:
-                        CircleButton(symbol: "plus", help: "Add one minute") { model.addMinute() }
-                    }
+        let l = formatStopwatch(lap), t = formatStopwatch(total)
+        VStack(spacing: 0) {
+            HStack(spacing: 8) {
+                Text(name).foregroundStyle(nameColor)
+                if let tag {
+                    Text(tag)
+                        .font(.system(size: 11, weight: .semibold, design: .rounded))
+                        .foregroundStyle(color)
+                        .padding(.horizontal, 7)
+                        .frame(height: 18)
+                        .background(Capsule().fill(color.opacity(0.14)))
                 }
-            } else {
-                Color.clear.frame(height: 76)
+                Spacer()
+                Text(l.main + l.frac).foregroundStyle(color).frame(width: 110, alignment: .trailing)
+                Text(t.main + t.frac).foregroundStyle(Theme.text3).frame(width: 110, alignment: .trailing)
             }
+            .font(.system(size: 15, weight: .medium, design: .rounded))
+            .monospacedDigit()
+            .frame(height: 36)
+            Rectangle().fill(Color.white.opacity(0.08)).frame(height: 1)
         }
-        .padding(.bottom, 40)
+    }
+}
+
+// MARK: - Transport
+
+struct Transport: View {
+    @EnvironmentObject var model: Model
+    let m: Metrics
+    let rightSymbol: String
+    let rightLabel: String
+    let rightHelp: String
+    var rightEnabled = true
+    let right: () -> Void
+
+    var body: some View {
+        let inset = (m.primary - m.side) / 2
+        HStack(alignment: .top, spacing: m.compact ? 26 : 36) {
+            LabeledCircle(label: "Reset") {
+                CircleButton(symbol: "arrow.counterclockwise", size: m.side, help: "Reset (R)", enabled: model.canReset) { model.reset() }
+            }
+            .padding(.top, inset)
+            LabeledCircle(label: model.runningHere ? "Pause" : "Start") {
+                PrimaryButton(running: model.runningHere, color: model.accent, size: m.primary) { model.toggle() }
+            }
+            LabeledCircle(label: rightLabel) {
+                CircleButton(symbol: rightSymbol, size: m.side, help: rightHelp, enabled: rightEnabled, action: right)
+            }
+            .padding(.top, inset)
+        }
+    }
+}
+
+struct LabeledCircle<Content: View>: View {
+    let label: String
+    @ViewBuilder var content: Content
+    var body: some View {
+        VStack(spacing: 8) {
+            content
+            Text(label)
+                .font(.system(size: 12, weight: .medium))
+                .foregroundStyle(Theme.text3)
+        }
+        .frame(minWidth: 60)
     }
 }
 
@@ -537,6 +659,7 @@ struct ElsewhereRow: View {
                     }
                 }
                 .buttonStyle(PressStyle())
+                .help("Go to \(m.title)")
             }
         }
         .frame(height: 28)
@@ -565,6 +688,7 @@ struct PressStyle: ButtonStyle {
 struct PrimaryButton: View {
     let running: Bool
     let color: Color
+    var size: CGFloat = 76
     let action: () -> Void
     @State private var hover = false
 
@@ -572,26 +696,25 @@ struct PrimaryButton: View {
         Button(action: action) {
             ZStack {
                 Circle().fill(color)
-                Circle().fill(Color.white.opacity(hover ? 0.12 : 0))
+                Circle().fill(Color.white.opacity(hover ? 0.14 : 0))
                 Image(systemName: running ? "pause.fill" : "play.fill")
-                    .font(.system(size: 26, weight: .semibold))
-                    .foregroundStyle(Color.black.opacity(0.82))
-                    .offset(x: running ? 0 : 2)
-                    .contentTransition(.symbolEffect(.replace))
+                    .font(.system(size: size * 0.36, weight: .semibold))
+                    .foregroundStyle(Color.black.opacity(0.85))
+                    .offset(x: running ? 0 : size * 0.03)
             }
-            .frame(width: 76, height: 76)
-            .shadow(color: color.opacity(0.28), radius: 14, y: 4)
+            .frame(width: size, height: size)
+            .shadow(color: color.opacity(0.22), radius: 10, y: 3)
             .contentShape(Circle())
         }
         .buttonStyle(PressStyle())
         .onHover { hover = $0 }
         .help(running ? "Pause (Space)" : "Start (Space)")
-        .animation(.easeInOut(duration: 0.4), value: color)
     }
 }
 
 struct CircleButton: View {
     let symbol: String
+    var size: CGFloat = 52
     var help: String = ""
     var enabled = true
     let action: () -> Void
@@ -600,15 +723,16 @@ struct CircleButton: View {
     var body: some View {
         Button(action: action) {
             Image(systemName: symbol)
-                .font(.system(size: 17, weight: .semibold))
-                .frame(width: 54, height: 54)
-                .background(Circle().fill(hover && enabled ? Theme.fillHover : Theme.fill))
+                .font(.system(size: size * 0.32, weight: .semibold))
+                .foregroundStyle(Color.white.opacity(0.88))
+                .frame(width: size, height: size)
+                .background(Circle().fill(hover && enabled ? Color.white.opacity(0.15) : Color.white.opacity(0.09)))
                 .overlay(Circle().strokeBorder(Theme.stroke))
                 .contentShape(Circle())
         }
         .buttonStyle(PressStyle())
         .disabled(!enabled)
-        .opacity(enabled ? 1 : 0.35)
+        .opacity(enabled ? 1 : 0.4)
         .onHover { hover = $0 }
         .help(help)
     }
@@ -625,8 +749,9 @@ struct IconButton: View {
             Image(systemName: symbol)
                 .font(.system(size: 13, weight: .semibold))
                 .foregroundStyle(hover ? Theme.text : Theme.text2)
-                .frame(width: 34, height: 34)
+                .frame(width: 36, height: 36)
                 .background(Circle().fill(hover ? Theme.fillHover : Theme.fill))
+                .overlay(Circle().strokeBorder(Theme.stroke))
                 .contentShape(Circle())
         }
         .buttonStyle(PressStyle())
