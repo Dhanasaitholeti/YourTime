@@ -250,24 +250,26 @@ struct ClockFace: View {
             let extraEm: CGFloat = (prefs.showSeconds || !prefs.uses24h) ? 0.7 : 0
             let fs = min(size.height * 0.5, (size.width - 120) / (emWidth(hm) + extraEm))
 
-            VStack(spacing: fs * 0.05) {
-                HStack(alignment: .firstTextBaseline, spacing: fs * 0.05) {
+            let side = prefs.showSeconds || !prefs.uses24h
+            let sideStack = VStack(alignment: .leading, spacing: fs * 0.02) {
+                if !prefs.uses24h {
+                    Text(h24 < 12 ? "AM" : "PM")
+                        .font(.system(size: fs * 0.12, weight: .semibold, design: .rounded))
+                        .foregroundStyle(Theme.text2)
+                }
+                if prefs.showSeconds {
+                    Text(String(format: "%02d", c.second ?? 0))
+                        .font(Theme.digits(fs * 0.26))
+                        .monospacedDigit()
+                        .foregroundStyle(Theme.text3)
+                }
+            }
+            VStack(spacing: fs * 0.04) {
+                HStack(alignment: .lastTextBaseline, spacing: fs * 0.05) {
+                    // Hidden copy on the left keeps the hours and minutes centred.
+                    if side { sideStack.hidden() }
                     BigDigits(text: hm, size: fs, tabular: false)
-                    if prefs.showSeconds || !prefs.uses24h {
-                        VStack(alignment: .leading, spacing: fs * 0.01) {
-                            if !prefs.uses24h {
-                                Text(h24 < 12 ? "AM" : "PM")
-                                    .font(.system(size: fs * 0.12, weight: .medium, design: .rounded))
-                                    .foregroundStyle(Theme.text2)
-                            }
-                            if prefs.showSeconds {
-                                Text(String(format: "%02d", c.second ?? 0))
-                                    .font(Theme.digits(fs * 0.26))
-                                    .monospacedDigit()
-                                    .foregroundStyle(Theme.text3)
-                            }
-                        }
-                    }
+                    if side { sideStack }
                 }
                 Text(ctx.date.formatted(.dateTime.weekday(.wide).month(.wide).day()))
                     .font(.system(size: max(16, fs * 0.065), weight: .regular, design: .rounded))

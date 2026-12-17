@@ -10,3 +10,4 @@ All shots are app window screenshots taken from a fixed launch state (`YourTime 
 | S04 | Stopwatch running with 5 laps | Lap list layout, best/worst marking, digit stability |
 | S05 | Settings panel open over Pomodoro | Native controls, grouping, readability, panel styling |
 | S06 | Small window 820x520, timer running | Scaling, nothing clipped, controls fit |
+| S07 | Clock at 1920x1080 (fullscreen size on the user display), 12-hour with seconds | Large-screen balance, AM/PM and seconds styling |

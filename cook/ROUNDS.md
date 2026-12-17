@@ -73,3 +73,45 @@ Top gaps from critics:
 
 Stop check: bar no | floor n/a (cap) | stills approved no | final checked no -> next round
 Next focus: S05 settings panel, then vertical rhythm (controls closer to content, shared hero baseline), then contrast of secondary UI.
+
+## Round 02
+
+Time: 21:13 to 21:26 | total elapsed 0.6h
+Usage: not readable
+Focus: S05 settings and vertical rhythm, because lowest scores and both critics' top gaps.
+
+Changes:
+- Shared stage column: top slot, digits, sub slot, controls; one digit size for all timer modes so digits sit at the same height everywhere.
+- Labels under transport buttons; flat background (gradient removed); higher secondary contrast.
+- Settings: value and stepper on the right, quiet headers, rounded presets field, neutral picker tint, material background, bottom margin; content scales and shifts left when open.
+- Laps: headers, live lap brightest, Fastest/Slowest tags, fade; live lap row is the only per-frame redraw.
+- Compact window: icon-only switcher under 900 pt, smaller buttons.
+- Self-test `--selftest`: 17 of 17 pass (cook/measure/r02-selftest.txt).
+- S07 added (1920x1080 clock, 12 h with seconds); fixed seconds hanging below the digit baseline.
+
+Stills: `cook/stills/r02/`
+
+Scores, eyeballed: critic median of 2 (opus + sonnet), out of 10
+
+| Shot | Layout | Type | Color | Polish | Clarity | vs r01 |
+|---|---|---|---|---|---|---|
+| S01 | 7.8 | 8.1 | 8.1 | 7.1 | 8.2 | +0.7 |
+| S02 | 7.8 | 8.1 | 8.2 | 7.3 | 8.1 | +0.5 |
+| S03 | 7.5 | 7.7 | 7.8 | 6.9 | 7.6 | +0.6 |
+| S04 | 6.9 | 7.7 | 8.1 | 7.1 | 7.8 | +0.3 |
+| S05 | 7.2 | 7.9 | 7.8 | 6.5 | 7.5 | +0.9 |
+| S06 | 7.1 | 7.6 | 8.2 | 7.2 | 7.0 | +0.4 |
+
+Measured:
+- CPU over 10 s: S02 5.0%, S04 14.1% of one core.
+- Self-test 17/17 pass.
+
+Not checked this round: sound by ear, notifications, real fullscreen.
+
+Top gaps from critics:
+1. Everything under the digits not tied to digit width: progress bar overhangs, lap table narrower and columns offset about 18 pt (likely reserved scrollbar), transport labels on different baselines.
+2. 1 px stubs at the ends of every capsule (stroke overlay).
+3. Timer amber too close to Pomodoro orange; wordy timer hint; settings toggles small, reset today without confirmation, cryptic labels.
+
+Stop check: bar no | cap not reached | stills approved no | final no -> next round
+Next focus: one width rule tied to measured digit width, label baseline, capsule strokes, stopwatch centring, timer accent, settings details.

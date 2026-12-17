@@ -177,6 +177,11 @@ enum Shots {
             m.stopwatch.laps = [12.31, 13.02, 11.87, 14.40, 13.55]
             m.stopwatch.accumulated = 65.15 + 4.2
             m.stopwatch.start(now)
+        case "S07":
+            size = NSSize(width: 1920, height: 1080)
+            m.mode = .clock
+            m.prefs.showSeconds = true
+            m.prefs.clockFormat = 1
         case "S06":
             size = NSSize(width: 820, height: 520)
             m.mode = .timer
