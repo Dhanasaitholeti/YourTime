@@ -3,6 +3,7 @@ import AppKit
 
 struct MainView: View {
     @EnvironmentObject var model: Model
+    @Environment(\.openSettings) private var openSettings
 
     var body: some View {
         GeometryReader { g in
@@ -21,23 +22,10 @@ struct MainView: View {
                         .opacity(model.controlsHidden ? 0 : 1)
                 }
 
-                if model.showSettings {
-                    Color.black.opacity(0.5)
-                        .ignoresSafeArea()
-                        .contentShape(Rectangle())
-                        .onTapGesture { model.toggleSettings() }
-                        .transition(.opacity)
-                    HStack(spacing: 0) {
-                        Spacer(minLength: 0)
-                        SettingsPanel()
-                            .frame(width: 410)
-                            .transition(.move(edge: .trailing))
-                    }
-                    .ignoresSafeArea()
-                }
             }
         }
         .foregroundStyle(Theme.text)
+        .onChange(of: model.settingsRequest) { openSettings() }
         .tint(model.accent)
         .onContinuousHover { _ in model.mouseMoved() }
         .modifier(OldGesture())
@@ -278,19 +266,23 @@ struct ClockFace: View {
             let fs = min(size.height * 0.5, (size.width - 120) / (emWidth(hm) + extraEm))
 
             let side = prefs.showSeconds || !prefs.uses24h
-            let sideStack = VStack(alignment: .leading, spacing: fs * 0.02) {
+            // AM/PM sits at the top of the digits, seconds on their baseline.
+            let sideStack = VStack(alignment: .leading, spacing: 0) {
                 if !prefs.uses24h {
                     Text(h24 < 12 ? "AM" : "PM")
+                        .padding(.top, fs * 0.02)
                         .font(.system(size: fs * 0.13, weight: .medium, design: .rounded))
                         .foregroundStyle(Color.white.opacity(0.5))
                 }
                 if prefs.showSeconds {
+                    if !prefs.uses24h { Spacer(minLength: 0) }
                     Text(String(format: "%02d", c.second ?? 0))
                         .font(Theme.digits(fs * 0.26))
                         .monospacedDigit()
                         .foregroundStyle(Color.white.opacity(0.6))
                 }
             }
+            .frame(height: prefs.showSeconds && !prefs.uses24h ? fs * 0.74 : nil, alignment: .top)
             VStack(spacing: fs * 0.015) {
                 HStack(alignment: .lastTextBaseline, spacing: fs * 0.05) {
                     BigDigits(text: hm, size: fs, tabular: false)

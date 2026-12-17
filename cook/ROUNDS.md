@@ -188,3 +188,31 @@ Changes:
 - Reset… button neutral grey.
 
 Measured: self-test 17/17.
+
+Round 05 scores, eyeballed: critic median of 2
+
+| Shot | Layout | Type | Color | Polish | Clarity | vs r04 |
+|---|---|---|---|---|---|---|
+| S01 | 8.0 | 8.4 | 8.0 | 7.7 | 8.3 | -0.1 |
+| S02 | 7.8 | 8.3 | 8.4 | 7.8 | 8.2 | +0.0 |
+| S03 | 7.6 | 7.9 | 7.9 | 7.5 | 8.3 | +0.0 |
+| S04 | 7.3 | 7.9 | 8.0 | 7.5 | 8.2 | +0.0 |
+| S05 | 7.4 | 7.8 | 7.8 | 7.3 | 7.7 | +0.1 |
+| S06 | 7.7 | 8.0 | 8.0 | 7.6 | 8.2 | -0.2 |
+| S07 | 7.4 | 7.5 | 8.0 | 7.3 | 8.0 | +0.0 |
+
+Plateau at about 7.9. Both critics: the in-window settings drawer is the weakest; A asks for a native Settings window.
+
+## Round 06
+
+Time: 21:35 to 21:40 | total elapsed 0.8h
+Focus: S05, structural change (drawer replaced, not polished again).
+Decision: Settings moved to a native SwiftUI Settings scene (Cmd+comma, gear button via openSettings). Window joins the fullscreen Space (fullScreenAuxiliary). Keyboard shortcuts ignore keys while the Settings window is key. Native system accent in that window.
+
+Changes:
+- Native Settings window, grouped Form, system controls.
+- Clock: AM/PM top-aligned to digits, seconds on the baseline.
+- Contrast pass: secondary text 70%/50% white, captions 13 pt at 65%, track 14%, Total column brighter.
+
+Measured: self-test 17/17.
+Not checked: Settings window over a real fullscreen Space (cannot be captured in automation).

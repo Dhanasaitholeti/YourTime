@@ -1,4 +1,5 @@
 import SwiftUI
+import AppKit
 
 struct SettingsPanel: View {
     @EnvironmentObject var model: Model
@@ -9,16 +10,6 @@ struct SettingsPanel: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            HStack {
-                Text("Settings")
-                    .font(.system(size: 17, weight: .semibold, design: .rounded))
-                Spacer()
-                IconButton(symbol: "xmark", help: "Close (Esc)") { model.toggleSettings() }
-            }
-            .padding(.horizontal, 22)
-            .padding(.top, 22)
-            .padding(.bottom, 6)
-
             Form {
                 Section(header: header("Pomodoro")) {
                     minutes("Focus", $prefs.focusMin, 1...180)
@@ -112,21 +103,9 @@ struct SettingsPanel: View {
             .formStyle(.grouped)
             .toggleStyle(.switch)
             .controlSize(.regular)
-            .scrollContentBackground(.hidden)
-            .contentMargins(.bottom, 28, for: .scrollContent)
-            .overlay(alignment: .bottom) {
-                // Fade at the bottom says the list continues.
-                LinearGradient(colors: [Theme.panel.opacity(0), Theme.panel], startPoint: .top, endPoint: .bottom)
-                    .frame(height: 28)
-                    .allowsHitTesting(false)
-            }
-        }
-        .background(Theme.panel.opacity(0.85))
-        .background(.ultraThickMaterial)
-        .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(Color.white.opacity(0.08)))
-        .shadow(color: .black.opacity(0.45), radius: 24, x: -6)
-        .padding(10)
+                    }
+        .frame(width: 480, height: 660)
+        .background(SettingsWindowSetup())
         .onAppear {
             presetsText = prefs.timerPresets.map { String($0 / 60) }.joined(separator: ", ")
             DispatchQueue.main.async { presetsFocused = false; model.window?.makeFirstResponder(nil) }
@@ -170,4 +149,18 @@ struct SettingsPanel: View {
         let unique = Array(Set(mins)).sorted().prefix(8).map { $0 * 60 }
         if !unique.isEmpty && unique != prefs.timerPresets { prefs.timerPresets = unique }
     }
+}
+
+/// Lets the Settings window appear over the fullscreen clock instead of switching Spaces.
+struct SettingsWindowSetup: NSViewRepresentable {
+    final class Probe: NSView {
+        override func viewDidMoveToWindow() {
+            super.viewDidMoveToWindow()
+            guard let w = window else { return }
+            w.collectionBehavior.insert(.fullScreenAuxiliary)
+            w.title = "YourTime Settings"
+        }
+    }
+    func makeNSView(context: Context) -> NSView { Probe() }
+    func updateNSView(_ nsView: NSView, context: Context) {}
 }

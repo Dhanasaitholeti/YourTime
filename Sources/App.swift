@@ -36,6 +36,13 @@ struct YourTimeApp: App {
         .defaultSize(width: 1200, height: 760)
         .commands { AppCommands(model: model) }
 
+        Settings {
+            SettingsPanel()
+                .environmentObject(model)
+                .environmentObject(prefs)
+                .preferredColorScheme(.dark)
+        }
+
         MenuBarExtra(isInserted: Binding(get: { prefs.menuBarTime },
                                          set: { v in if prefs.menuBarTime != v { prefs.menuBarTime = v } })) {
             MenuContent().environmentObject(model)
@@ -65,10 +72,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 struct AppCommands: Commands {
     let model: Model
     var body: some Commands {
-        CommandGroup(replacing: .appSettings) {
-            Button("Settings…") { model.toggleSettings() }
-                .keyboardShortcut(",", modifiers: .command)
-        }
         CommandGroup(replacing: .newItem) {}
         CommandMenu("Mode") {
             ForEach(Mode.allCases) { m in
@@ -167,7 +170,7 @@ enum Shots {
             m.cycleDone = 2
             m.prefs.todayKey = Prefs.dayKey(); m.prefs.todayCount = 2
             m.pomo = Countdown(25 * 60); m.pomo.paused = 18 * 60 + 42
-            if id == "S02" { m.pomo.start(now) } else { m.showSettings = true }
+            if id == "S02" { m.pomo.start(now) } else { m.toggleSettings() }
         case "S03":
             m.mode = .timer
             m.prefs.timerLabel = "Tea"
@@ -199,7 +202,11 @@ enum Shots {
             return
         }
         DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
-            if let out = Launch.out { snapshot(window, to: out) }
+            var target = window
+            if id == "S05", let sw = NSApp.windows.first(where: { $0 !== window && $0.isVisible && $0.styleMask.contains(.titled) }) {
+                target = sw
+            }
+            if let out = Launch.out { snapshot(target, to: out) }
             NSApp.terminate(nil)
         }
     }

@@ -164,9 +164,9 @@ final class Model: ObservableObject {
         withAnimation(.snappy(duration: 0.28)) { mode = m }
     }
 
-    func toggleSettings() {
-        withAnimation(.snappy(duration: 0.3)) { showSettings.toggle() }
-    }
+    /// Bumped to ask the main view to open the Settings window (openSettings lives in the view environment).
+    @Published var settingsRequest = 0
+    func toggleSettings() { settingsRequest += 1 }
 
     func toggleFullscreen() { window?.toggleFullScreen(nil) }
 
@@ -380,10 +380,8 @@ final class Model: ObservableObject {
         if !flags.isEmpty { return false }
         lastMove = Date()
 
-        if showSettings {
-            if e.keyCode == 53 { toggleSettings(); return true }
-            return false
-        }
+        // Keys typed into the Settings window belong to it.
+        if let w = window, NSApp.keyWindow !== w { return false }
 
         let shift = e.modifierFlags.contains(.shift)
         switch e.keyCode {
