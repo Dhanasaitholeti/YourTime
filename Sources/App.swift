@@ -341,6 +341,8 @@ enum LatencyTest {
                 NSEvent.mouseEvent(with: type, location: wp, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
                                    windowNumber: window.windowNumber, context: nil, eventNumber: i, clickCount: 1, pressure: 1)!
             }
+            // A real pointer moving to the button wakes auto-hidden controls first.
+            model.mouseMoved()
             waiting = target
             if i == 0 {
                 let frameView = cv.superview ?? cv
@@ -351,7 +353,7 @@ enum LatencyTest {
             t0 = CACurrentMediaTime()
             NSApp.sendEvent(ev(.leftMouseUp))
             DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) {
-                if waiting != nil { results.append("\(target.title) no switch within 1 s"); waiting = nil }
+                if waiting != nil { results.append("\(target.title) no switch within 1 s (controls hidden \(model.controlsHidden))"); waiting = nil }
                 click(i + 1)
             }
         }

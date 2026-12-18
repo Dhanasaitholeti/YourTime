@@ -120,3 +120,50 @@ struct TaskBook: Codable, Equatable {
     private static func clamp(_ m: Int) -> Int { min(max(m, estimateRange.lowerBound), estimateRange.upperBound) }
     private func index(_ id: UUID) -> Int? { items.firstIndex { $0.id == id } }
 }
+
+/// Owns the task list, saves it as JSON, and batches time credits so views are not
+/// republished five times a second.
+final class TaskStore: ObservableObject {
+    private static let key = "tasks"
+    private let d: UserDefaults
+    @Published private(set) var book: TaskBook
+    private var pending: TimeInterval = 0
+
+    init(defaults: UserDefaults) {
+        d = defaults
+        var b = TaskBook.decode(defaults.data(forKey: Self.key))
+        b.ensureCurrent()
+        book = b
+    }
+
+    /// Applies a change, keeps a current task picked, and saves right away.
+    func edit(_ change: (inout TaskBook) -> Void) {
+        var b = book
+        b.credit(pending)
+        pending = 0
+        change(&b)
+        b.ensureCurrent()
+        if b != book { book = b }
+        save()
+    }
+
+    /// Adds seconds to the current task. Published when the shown minute changes, or every 10 s.
+    func credit(_ seconds: TimeInterval) {
+        guard seconds > 0, let cur = book.current else { return }
+        pending += seconds
+        if pending >= 10 || Int((cur.spent + pending) / 60) != cur.spentMin { flush() }
+    }
+
+    func flush() {
+        guard pending > 0 else { return }
+        var b = book
+        b.credit(pending)
+        pending = 0
+        book = b
+        save()
+    }
+
+    private func save() {
+        if let data = try? JSONEncoder().encode(book) { d.set(data, forKey: Self.key) }
+    }
+}

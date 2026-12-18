@@ -65,6 +65,7 @@ final class Model: ObservableObject {
     static let shared = Model()
 
     let prefs: Prefs
+    let tasks: TaskStore
     @Published var mode: Mode = .clock
     @Published var pomo: Countdown
     @Published var phase: Phase = .focus
@@ -77,6 +78,9 @@ final class Model: ObservableObject {
     @Published var controlsHidden = false
     @Published var menuTitle = ""
     @Published var isFullscreen = false
+    @Published var showTasks = false
+    /// The last removed task, offered for Undo for 5 seconds.
+    @Published var lastRemoved: TaskItem?
 
     weak var window: NSWindow?
     var modeFrames: [Mode: CGRect] = [:]   // used by the latency test only
@@ -88,6 +92,8 @@ final class Model: ObservableObject {
     private var awake: NSObjectProtocol?
     private var bag = Set<AnyCancellable>()
     private let chime = Chime()
+    private var lastCreditTick: Date?
+    private var lastDayKey = Prefs.dayKey()
 
     private init() {
         if Launch.isAutomated {
@@ -98,8 +104,10 @@ final class Model: ObservableObject {
             d.set(false, forKey: "openFullscreen")
             d.set(false, forKey: "notifications")
             prefs = Prefs(defaults: d)
+            tasks = TaskStore(defaults: d)
         } else {
             prefs = Prefs()
+            tasks = TaskStore(defaults: .standard)
         }
         pomo = Countdown(TimeInterval(prefs.focusMin * 60))
         timer = Countdown(TimeInterval(prefs.lastTimer))
@@ -110,6 +118,10 @@ final class Model: ObservableObject {
 
         checker = Timer.scheduledTimer(withTimeInterval: 0.2, repeats: true) { [weak self] _ in self?.tick() }
         RunLoop.main.add(checker!, forMode: .common)
+
+        NotificationCenter.default.addObserver(forName: NSApplication.willTerminateNotification, object: nil, queue: .main) { [weak self] _ in
+            self?.tasks.flush()
+        }
 
         keyMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] e in
             guard let self else { return e }
@@ -173,6 +185,8 @@ final class Model: ObservableObject {
     func toggle() {
         let now = Date()
         acknowledge()
+        let wasRunning = runningHere
+        defer { if !wasRunning && runningHere { clockStarted(mode) } }
         switch mode {
         case .clock: return
         case .pomodoro:
@@ -184,6 +198,77 @@ final class Model: ObservableObject {
             if stopwatch.running { stopwatch.pause(now) } else { stopwatch.start(now) }
         }
         lastMove = now
+    }
+
+    // MARK: Tasks
+
+    func toggleTasks() {
+        withAnimation(.snappy(duration: 0.28)) { showTasks.toggle() }
+    }
+
+    /// A clock was started in mode `m`: it counts for the current task, if there is one.
+    private func clockStarted(_ m: Mode) {
+        if tasks.book.current != nil {
+            if tasks.book.taskClock != m { tasks.edit { $0.taskClock = m } }
+        } else if tasks.book.taskClock == m {
+            tasks.edit { $0.taskClock = nil }
+        }
+    }
+
+    /// The task's play button. Never throws away time already on a clock.
+    func play(_ id: UUID) {
+        tasks.edit { $0.currentID = id }
+        guard let task = tasks.book.current else { return }
+        if mode == .clock { select(.pomodoro) }
+        let now = Date()
+        acknowledge()
+        switch mode {
+        case .clock: return
+        case .timer:
+            if timer.isFresh && timerEntry == nil {
+                setTimer(seconds: max(60, task.estimateMin * 60 - Int(task.spent)))
+                timer.start(now)
+            }
+        case .pomodoro:
+            if pomo.isFresh && phase == .focus { pomo.start(now) }
+        case .stopwatch:
+            if !stopwatch.running && stopwatch.accumulated == 0 { stopwatch.start(now) }
+        }
+        tasks.edit { $0.taskClock = mode }
+        lastMove = now
+    }
+
+    /// True while the current task's clock runs (Pomodoro only in focus).
+    func taskClockRunning() -> Bool {
+        guard tasks.book.current != nil, let c = tasks.book.taskClock else { return false }
+        switch c {
+        case .clock: return false
+        case .pomodoro: return pomo.running && phase == .focus
+        case .timer: return timer.running
+        case .stopwatch: return stopwatch.running
+        }
+    }
+
+    func removeTask(_ id: UUID) {
+        var removed: TaskItem?
+        tasks.edit { removed = $0.remove(id) }
+        guard let removed else { return }
+        lastRemoved = removed
+        DispatchQueue.main.asyncAfter(deadline: .now() + 5) { [weak self] in
+            if self?.lastRemoved?.id == removed.id { self?.lastRemoved = nil }
+        }
+    }
+
+    func undoRemove() {
+        guard let item = lastRemoved else { return }
+        tasks.edit { $0.restore(item) }
+        lastRemoved = nil
+    }
+
+    /// Keys belong to a text field whenever one is being edited.
+    static func ignoresKeys(firstResponder r: NSResponder?) -> Bool {
+        if let tv = r as? NSTextView { return tv.isEditable }
+        return r is NSText
     }
 
     func reset() {
@@ -313,6 +398,15 @@ final class Model: ObservableObject {
     private func tick() {
         let now = Date()
 
+        // Credit the current task before any clock finishes this tick.
+        if taskClockRunning() { tasks.credit(TaskBook.creditable(last: lastCreditTick, now: now)) }
+        lastCreditTick = now
+        let day = Prefs.dayKey(now)
+        if day != lastDayKey {
+            lastDayKey = day
+            tasks.edit { $0.pruneDone(now: now) }
+        }
+
         if timer.running && timer.remaining(at: now) <= 0 {
             let d = timer.duration
             timer.endDate = nil
@@ -335,7 +429,7 @@ final class Model: ObservableObject {
 
         if let a = alertMode, isRunning(a), now.timeIntervalSince(alertStarted) > 6 { alertMode = nil }
 
-        let hide = prefs.autoHide && (runningHere || mode == .clock) && !showSettings && now.timeIntervalSince(lastMove) > 3
+        let hide = prefs.autoHide && (runningHere || mode == .clock) && !showSettings && !showTasks && now.timeIntervalSince(lastMove) > 3
         if hide != controlsHidden {
             withAnimation(.easeInOut(duration: 0.5)) { controlsHidden = hide }
             if hide { NSCursor.setHiddenUntilMouseMoves(true) }
@@ -375,10 +469,10 @@ final class Model: ObservableObject {
     // MARK: Keys
 
     private func handleKey(_ e: NSEvent) -> Bool {
-        if let tv = NSApp.keyWindow?.firstResponder as? NSTextView, tv.isEditable { return false }
         let flags = e.modifierFlags.intersection([.command, .control, .option])
         if !flags.isEmpty { return false }
         lastMove = Date()
+        if Model.ignoresKeys(firstResponder: NSApp.keyWindow?.firstResponder) { return false }
 
         // Keys typed into the Settings window belong to it.
         if let w = window, NSApp.keyWindow !== w { return false }
@@ -393,6 +487,7 @@ final class Model: ObservableObject {
         case 53:                                                         // esc
             if alertMode != nil { acknowledge(); return true }
             if timerEntry != nil { timerEntry = nil; return true }
+            if showTasks { toggleTasks(); return true }
             return false
         case 126: adjustTimer(by: shift ? 300 : 60); return true        // up
         case 125: adjustTimer(by: shift ? -300 : -60); return true      // down
@@ -406,6 +501,7 @@ final class Model: ObservableObject {
         case "s": skip()
         case "l": lap()
         case "f": toggleFullscreen()
+        case "t": toggleTasks()
         default: acknowledge(); return false
         }
         return true

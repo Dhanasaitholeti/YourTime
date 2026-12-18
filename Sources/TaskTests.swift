@@ -54,4 +54,52 @@ enum TaskTests {
         check("tasks: corrupt data loads empty",
               TaskBook.decode(Data("nope".utf8)).items.isEmpty && TaskBook.decode(nil).items.isEmpty, "")
     }
+
+    /// Task list wired to the model: play, counting, keys, undo. Puts the model back afterwards.
+    static func runModel(check: (String, Bool, String) -> Void) {
+        let m = Model.shared
+        m.tasks.edit { $0 = TaskBook() }
+        var id: UUID!
+        m.tasks.edit { id = $0.add(title: "Write report", priority: .high, estimateMin: 45, now: Date()) }
+
+        m.mode = .timer
+        m.timer = Countdown(240)
+        m.play(id)
+        check("play: idle timer set from estimate", m.timer.running && m.timer.duration == 2700, "\(m.timer.duration)")
+        check("play: task clock is timer", m.tasks.book.taskClock == .timer, "")
+
+        m.tasks.edit { $0.items[0].spent = 600 }
+        m.timer = Countdown(100)
+        m.timer.start(Date())
+        m.play(id)
+        check("play: running timer left alone", m.timer.duration == 100, "\(m.timer.duration)")
+
+        m.mode = .pomodoro
+        m.phase = .shortBreak
+        m.pomo = Countdown(300)
+        m.play(id)
+        check("play: no focus start during a break", !m.pomo.running && m.phase == .shortBreak, "")
+
+        m.phase = .focus
+        m.pomo = Countdown(1500)
+        m.tasks.edit { $0.taskClock = .pomodoro }
+        m.pomo.start(Date())
+        check("count: focus counts", m.taskClockRunning(), "")
+        m.phase = .shortBreak
+        check("count: break does not count", !m.taskClockRunning(), "")
+
+        check("keys: text field takes keys",
+              Model.ignoresKeys(firstResponder: NSTextView()) && !Model.ignoresKeys(firstResponder: nil), "")
+
+        let before = m.tasks.book.items.count
+        m.removeTask(id)
+        let afterRemove = m.tasks.book.items.count
+        m.undoRemove()
+        check("undo: remove then undo restores", afterRemove == before - 1 && m.tasks.book.items.count == before,
+              "\(before) \(afterRemove) \(m.tasks.book.items.count)")
+
+        // Back to the state the older checks expect.
+        m.tasks.edit { $0 = TaskBook() }
+        m.pomo = Countdown(1500); m.phase = .focus; m.timer = Countdown(240); m.mode = .clock
+    }
 }
