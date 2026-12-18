@@ -1,7 +1,7 @@
 # Tasks in YourTime: design
 
 Date: 2026-12-18
-Status: draft, reviewed by a builder, waiting for approval
+Status: approved 2026-12-18
 
 ## Intent
 
