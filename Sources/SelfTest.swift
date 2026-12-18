@@ -8,6 +8,7 @@ enum SelfTest {
         func check(_ name: String, _ ok: Bool, _ detail: String = "") {
             lines.append("\(ok ? "PASS" : "FAIL")  \(name)\(detail.isEmpty ? "" : "  (\(detail))")")
         }
+        TaskTests.run(check: check)
 
         // Timer digit entry: 1 5 0 0 -> 15:00
         m.mode = .timer

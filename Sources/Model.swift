@@ -3,7 +3,7 @@ import AppKit
 import Combine
 import UserNotifications
 
-enum Mode: Int, CaseIterable, Identifiable {
+enum Mode: Int, CaseIterable, Identifiable, Codable {
     case clock, pomodoro, timer, stopwatch
     var id: Int { rawValue }
     var title: String { ["Clock", "Pomodoro", "Timer", "Stopwatch"][rawValue] }
