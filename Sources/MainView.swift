@@ -19,11 +19,23 @@ struct MainView: View {
                         // 32 pt when the pointer reaches the screen edge; keep the bar below them.
                         .padding(.top, model.isFullscreen ? 36 : 0)
                         .opacity(model.controlsHidden ? 0 : 1)
-                    Stage()
-                        .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    ElsewhereRow()
-                        .padding(.bottom, 22)
-                        .opacity(model.controlsHidden ? 0 : 1)
+                    HStack(spacing: 0) {
+                        VStack(spacing: 0) {
+                            Stage()
+                                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                                // A click anywhere on the stage leaves a task field, so app keys work again.
+                                .contentShape(Rectangle())
+                                .simultaneousGesture(TapGesture().onEnded { if model.showTasks { model.endEditing() } })
+                            ElsewhereRow()
+                                .padding(.bottom, 22)
+                                .opacity(model.controlsHidden ? 0 : 1)
+                        }
+                        // The panel pushes the stage aside instead of covering the digits.
+                        if model.showTasks {
+                            TasksPanel()
+                                .transition(.move(edge: .trailing))
+                        }
+                    }
                 }
                 .ignoresSafeArea(.container, edges: .top)
 
@@ -61,8 +73,11 @@ struct TopBar: View {
             ModeSwitcher(showLabels: !compact)
             Spacer(minLength: 8)
             // Full screen lives on the green window button and the F key; only Settings stays here.
-            IconButton(symbol: "gearshape", help: "Settings (⌘,)") { model.toggleSettings() }
-                .frame(width: compact ? 70 : 120, alignment: .trailing)
+            HStack(spacing: 4) {
+                IconButton(symbol: "checklist", help: "Tasks (T)") { model.toggleTasks() }
+                IconButton(symbol: "gearshape", help: "Settings (⌘,)") { model.toggleSettings() }
+            }
+            .frame(width: compact ? 70 : 120, alignment: .trailing)
         }
         .padding(.horizontal, 16)
     }
@@ -200,7 +215,9 @@ struct StageColumn<Top: View, Digits: View, Sub: View, Controls: View>: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            top.frame(height: m.topSlot)
+            top
+                .environment(\.digitWidth, digitW > 0 ? digitW * 0.9 : m.fs * 2.5)
+                .frame(height: m.topSlot)
             digits
                 .background(GeometryReader { g in Color.clear.preference(key: DigitWidthKey.self, value: g.size.width) })
                 .frame(height: m.fs * 1.06)
@@ -306,13 +323,14 @@ struct ClockFace: View {
 struct PomodoroStage: View {
     @EnvironmentObject var model: Model
     @EnvironmentObject var prefs: Prefs
+    @EnvironmentObject var tasks: TaskStore
     let m: Metrics
     let width: CGFloat
 
     var body: some View {
         let ringing = model.alertMode == .pomodoro
         StageColumn(m: m) {
-            PhaseChip(phase: model.phase)
+            PhaseChip(phase: model.phase, task: tasks.book.current)
         } digits: {
             TimelineView(.animation(minimumInterval: 0.2, paused: !(model.pomo.running || ringing))) { ctx in
                 BigDigits(text: formatDuration(model.pomo.remaining(at: ctx.date)), size: m.fs)
@@ -353,16 +371,27 @@ struct PomodoroStage: View {
 
 struct PhaseChip: View {
     let phase: Phase
+    var task: TaskItem? = nil
+    @Environment(\.digitWidth) private var digitWidth
     var body: some View {
         HStack(spacing: 8) {
             Circle().fill(phase.color).frame(width: 7, height: 7)
-            Text(phase.title)
-                .font(.system(size: 16, weight: .semibold, design: .rounded))
-                .foregroundStyle(phase.color)
+            HStack(spacing: 0) {
+                Text(phase.title).fixedSize()
+                // During focus the chip also names the current task: "Focus · Write report · 20 of 45 min".
+                if phase == .focus, let task {
+                    Text(" · \(task.title)").lineLimit(1).truncationMode(.tail)
+                    Text(" · \(task.progressText())").fixedSize().monospacedDigit().opacity(0.8)
+                }
+            }
+            .font(.system(size: 16, weight: .semibold, design: .rounded))
+            .foregroundStyle(phase.color)
         }
         .padding(.horizontal, 16)
         .frame(height: 34)
         .background(Capsule().fill(phase.color.opacity(0.13)))
+        // Never wider than the digits; a long task name truncates.
+        .frame(maxWidth: digitWidth)
     }
 }
 
@@ -395,6 +424,7 @@ struct RoundDots: View {
 struct TimerStage: View {
     @EnvironmentObject var model: Model
     @EnvironmentObject var prefs: Prefs
+    @EnvironmentObject var tasks: TaskStore
     let m: Metrics
     let width: CGFloat
     @State private var editingLabel = false
@@ -404,6 +434,9 @@ struct TimerStage: View {
         let idle = model.timer.isFresh && !ringing
         let entering = model.timerEntry != nil
         StageColumn(m: m) {
+            if let task = tasks.book.current {
+                TaskPill(task: task)
+            } else {
             Button { editingLabel = true } label: {
                 HStack(spacing: 7) {
                     Image(systemName: prefs.timerLabel.isEmpty ? "plus" : "pencil")
@@ -420,6 +453,7 @@ struct TimerStage: View {
             .buttonStyle(PressStyle())
             .help("Name this timer")
             .popover(isPresented: $editingLabel, arrowEdge: .bottom) { LabelEditor(done: { editingLabel = false }) }
+            }
         } digits: {
             TimelineView(.animation(minimumInterval: 0.2, paused: !(model.timer.running || ringing))) { ctx in
                 let text = entering ? model.entryText : formatDuration(model.timer.remaining(at: ctx.date))
@@ -506,13 +540,18 @@ struct PresetsRow: View {
 
 struct StopwatchStage: View {
     @EnvironmentObject var model: Model
+    @EnvironmentObject var tasks: TaskStore
     let m: Metrics
     let width: CGFloat
 
     var body: some View {
         let sw = model.stopwatch
         StageColumn(m: m) {
-            Color.clear
+            if let task = tasks.book.current {
+                TaskPill(task: task)
+            } else {
+                Color.clear
+            }
         } digits: {
             TimelineView(.animation(minimumInterval: 1.0 / 30, paused: !sw.running)) { ctx in
                 let t = formatStopwatch(sw.elapsed(at: ctx.date))

@@ -31,6 +31,7 @@ struct YourTimeApp: App {
             MainView()
                 .environmentObject(model)
                 .environmentObject(prefs)
+                .environmentObject(model.tasks)
                 .frame(minWidth: 720, minHeight: 480)
                 .preferredColorScheme(.dark)
         }
@@ -230,6 +231,37 @@ enum Shots {
             m.setTimer(seconds: 240)
             m.timer.paused = 157
             m.timer.start(now)
+        case "S08", "S09":
+            m.tasks.edit { b in
+                b = TaskBook()
+                let w = b.add(title: "Write report", priority: .high, estimateMin: 45, now: now - 30)!
+                b.add(title: "Fix login bug", priority: .medium, estimateMin: 60, now: now - 20)
+                b.add(title: "Reply to emails", priority: .low, estimateMin: 15, now: now - 10)
+                let done = b.add(title: "Plan the week", priority: .medium, estimateMin: 25, now: now - 40)!
+                b.setDone(done, true, now: now - 5)
+                b.currentID = w
+                b.credit(20 * 60)
+            }
+            if id == "S08" {
+                m.mode = .timer
+                m.setTimer(seconds: 25 * 60)
+                m.showTasks = true
+            } else {
+                m.mode = .pomodoro
+                m.pomo = Countdown(25 * 60); m.pomo.paused = 18 * 60 + 40
+                m.pomo.start(now)
+                m.tasks.edit { $0.taskClock = .pomodoro }
+            }
+        case "S10":
+            size = NSSize(width: 820, height: 520)
+            m.tasks.edit { b in
+                b = TaskBook()
+                b.add(title: "Write the quarterly report for the leadership offsite and send it round", priority: .high, estimateMin: 90, now: now)
+                b.credit(12 * 60)
+            }
+            m.mode = .timer
+            m.setTimer(seconds: 25 * 60)
+            m.showTasks = true
         default:
             m.mode = .clock
         }
@@ -341,6 +373,8 @@ enum LatencyTest {
                 NSEvent.mouseEvent(with: type, location: wp, modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime,
                                    windowNumber: window.windowNumber, context: nil, eventNumber: i, clickCount: 1, pressure: 1)!
             }
+            // A real pointer moving to the button wakes auto-hidden controls first.
+            model.mouseMoved()
             waiting = target
             if i == 0 {
                 let frameView = cv.superview ?? cv
@@ -351,7 +385,7 @@ enum LatencyTest {
             t0 = CACurrentMediaTime()
             NSApp.sendEvent(ev(.leftMouseUp))
             DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) {
-                if waiting != nil { results.append("\(target.title) no switch within 1 s"); waiting = nil }
+                if waiting != nil { results.append("\(target.title) no switch within 1 s (controls hidden \(model.controlsHidden))"); waiting = nil }
                 click(i + 1)
             }
         }

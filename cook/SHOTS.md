@@ -11,3 +11,6 @@ All shots are app window screenshots taken from a fixed launch state (`YourTime 
 | S05 | Settings window (native Settings scene), captured alone | Native controls, grouping, readability, panel styling |
 | S06 | Small window 820x520, timer running | Scaling, nothing clipped, controls fit |
 | S07 | Clock at 1920x1080 (fullscreen size on the user display), 12-hour with seconds | Large-screen balance, AM/PM and seconds styling |
+| S08 | Timer at 1440x900 with the Tasks panel open: three open tasks (High, Medium, Low), Write report current with 20 min spent, one in Done today | Panel layout and order, timer still readable beside it |
+| S09 | Pomodoro focus running at 18:40 at 1440x900, current task Write report with 20 min spent, panel closed | Task line in the Focus chip, no other clutter |
+| S10 | Small window 820x520, Timer, panel open, current task with a very long name | Task pill truncates inside the digit width |
