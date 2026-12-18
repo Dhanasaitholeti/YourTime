@@ -203,7 +203,13 @@ final class Model: ObservableObject {
     // MARK: Tasks
 
     func toggleTasks() {
+        if showTasks { endEditing() }
         withAnimation(.snappy(duration: 0.28)) { showTasks.toggle() }
+    }
+
+    /// Takes the cursor out of any task field, so the app's keys work again.
+    func endEditing() {
+        if let w = window, Model.ignoresKeys(firstResponder: w.firstResponder) { w.makeFirstResponder(nil) }
     }
 
     /// A clock was started in mode `m`: it counts for the current task, if there is one.
@@ -469,6 +475,8 @@ final class Model: ObservableObject {
     // MARK: Keys
 
     private func handleKey(_ e: NSEvent) -> Bool {
+        // Automated runs take focus when they open; keys typed in another app must not reach them.
+        if Launch.isAutomated { return true }
         let flags = e.modifierFlags.intersection([.command, .control, .option])
         if !flags.isEmpty { return false }
         lastMove = Date()

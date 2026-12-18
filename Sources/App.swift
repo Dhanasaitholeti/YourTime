@@ -31,6 +31,7 @@ struct YourTimeApp: App {
             MainView()
                 .environmentObject(model)
                 .environmentObject(prefs)
+                .environmentObject(model.tasks)
                 .frame(minWidth: 720, minHeight: 480)
                 .preferredColorScheme(.dark)
         }
@@ -230,6 +231,27 @@ enum Shots {
             m.setTimer(seconds: 240)
             m.timer.paused = 157
             m.timer.start(now)
+        case "S08", "S09":
+            m.tasks.edit { b in
+                b = TaskBook()
+                let w = b.add(title: "Write report", priority: .high, estimateMin: 45, now: now - 30)!
+                b.add(title: "Fix login bug", priority: .medium, estimateMin: 60, now: now - 20)
+                b.add(title: "Reply to emails", priority: .low, estimateMin: 15, now: now - 10)
+                let done = b.add(title: "Plan the week", priority: .medium, estimateMin: 25, now: now - 40)!
+                b.setDone(done, true, now: now - 5)
+                b.currentID = w
+                b.credit(20 * 60)
+            }
+            if id == "S08" {
+                m.mode = .timer
+                m.setTimer(seconds: 25 * 60)
+                m.showTasks = true
+            } else {
+                m.mode = .pomodoro
+                m.pomo = Countdown(25 * 60); m.pomo.paused = 18 * 60 + 40
+                m.pomo.start(now)
+                m.tasks.edit { $0.taskClock = .pomodoro }
+            }
         default:
             m.mode = .clock
         }
