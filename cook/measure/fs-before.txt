@@ -1,0 +1,8 @@
+current build
+debug fullscreen true toolbar true frame (620.25, 15.0, 114.5, 30.0) hit AppKitWindowHostingView<ModifiedContent<ModifiedContent<ModifiedContent<ModifiedContent<ModifiedContent<MainView, _EnvironmentKeyWritingModifier<Optional<Model>>>, _EnvironmentKeyWritingModifier<Optional<Prefs>>>, _FlexFrameLayout>, _PreferenceWritingModifier<PreferredColorSchemeKey>>, RootModifier>>
+Pomodoro no switch within 1 s
+Timer no switch within 1 s
+Stopwatch no switch within 1 s
+Clock no switch within 1 s
+Pomodoro 2.4 ms
+Timer 0.2 ms

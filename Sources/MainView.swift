@@ -15,7 +15,9 @@ struct MainView: View {
                     // Sits in the title bar row, level with the window buttons.
                     TopBar(compact: g.size.width < 760)
                         .frame(height: 52)
-                        .padding(.top, model.isFullscreen ? 4 : 0)
+                        // In full screen the menu bar and title strip slide down over the top
+                        // 32 pt when the pointer reaches the screen edge; keep the bar below them.
+                        .padding(.top, model.isFullscreen ? 36 : 0)
                         .opacity(model.controlsHidden ? 0 : 1)
                     Stage()
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -101,7 +103,9 @@ struct ModeSwitcher: View {
                 .background {
                     if Launch.latencyOut != nil {
                         GeometryReader { g in
-                            Color.clear.onAppear { model.modeFrames[m] = g.frame(in: .global) }
+                            Color.clear
+                                .onAppear { model.modeFrames[m] = g.frame(in: .global) }
+                                .onChange(of: g.frame(in: .global)) { _, f in model.modeFrames[m] = f }
                         }
                     }
                 }

@@ -15,6 +15,8 @@ enum Launch {
     static let oldGesture = args.contains("--old-gesture")
     static let cpuOut = value("--cpu")
     static let selfTestOut = value("--selftest")
+    /// Run the latency test (or a shot) in real full screen.
+    static let fullscreen = args.contains("--fullscreen")
     static var isAutomated: Bool { shot != nil || latencyOut != nil || selfTestOut != nil }
 }
 
@@ -138,14 +140,25 @@ struct WindowSetup: NSViewRepresentable {
             window.isMovableByWindowBackground = true
             // An empty unified toolbar makes the title bar 52 pt tall, so the window buttons
             // sit on the same centre line as the mode switcher.
+            // In full screen macOS moves the toolbar into its own window over the top of the screen,
+            // where it shows as a bar and swallows clicks on the mode switcher. So the toolbar is
+            // hidden while in full screen and shown again when windowed.
             let bar = NSToolbar(identifier: "main")
             bar.showsBaselineSeparator = false
             window.toolbar = bar
             window.toolbarStyle = .unified
             window.titleVisibility = .hidden
             window.titlebarSeparatorStyle = .none
-            NotificationCenter.default.addObserver(forName: NSWindow.didEnterFullScreenNotification, object: window, queue: .main) { _ in model.isFullscreen = true }
-            NotificationCenter.default.addObserver(forName: NSWindow.didExitFullScreenNotification, object: window, queue: .main) { _ in model.isFullscreen = false }
+            let nc = NotificationCenter.default
+            nc.addObserver(forName: NSWindow.didEnterFullScreenNotification, object: window, queue: .main) { _ in
+                window.toolbar = nil
+                model.isFullscreen = true
+            }
+            nc.addObserver(forName: NSWindow.didExitFullScreenNotification, object: window, queue: .main) { _ in
+                window.toolbar = bar
+                window.toolbarStyle = .unified
+            }
+            nc.addObserver(forName: NSWindow.didExitFullScreenNotification, object: window, queue: .main) { _ in model.isFullscreen = false }
             NSApp.activate(ignoringOtherApps: true)
 
             if let shot = Launch.shot {
@@ -153,9 +166,26 @@ struct WindowSetup: NSViewRepresentable {
             } else if let out = Launch.selfTestOut {
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { SelfTest.run(out: out) }
             } else if let out = Launch.latencyOut {
-                window.setContentSize(NSSize(width: 1440, height: 900))
-                window.center()
-                DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) { LatencyTest.run(window, out: out) }
+                if Launch.fullscreen {
+                    window.toggleFullScreen(nil)
+                    // Wait for the Space animation, snapshot what full screen looks like, then click.
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 3.0) {
+                        Shots.snapshot(window, to: out + ".png")
+                        // Any other window lying over the mode switcher would swallow real clicks.
+                        // The mode switcher's real frame, in screen coordinates.
+                        let mf = model.modeFrames.values.reduce(CGRect.null) { $0.union($1) }
+                        let bar = NSRect(x: window.frame.minX + mf.minX, y: window.frame.maxY - mf.maxY, width: mf.width, height: mf.height)
+                        let over = NSApp.windows.filter { $0 !== window && $0.isVisible && $0.frame.intersects(bar) }
+                            .map { "\(type(of: $0)) \($0.frame) alpha \($0.alphaValue) onActiveSpace \($0.isOnActiveSpace) occluded \(!$0.occlusionState.contains(.visible)) screenTop \($0.screen?.frame.maxY ?? -1) visibleTop \($0.screen?.visibleFrame.maxY ?? -1) safeTop \($0.screen?.safeAreaInsets.top ?? -1)" }
+                        try? ("windows over the top bar: " + (over.isEmpty ? "none" : over.joined(separator: "; ")) + "\n")
+                            .write(toFile: out + ".windows", atomically: true, encoding: .utf8)
+                        LatencyTest.run(window, out: out)
+                    }
+                } else {
+                    window.setContentSize(NSSize(width: 1440, height: 900))
+                    window.center()
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 1.0) { LatencyTest.run(window, out: out) }
+                }
             } else if model.prefs.openFullscreen {
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) {
                     if !window.styleMask.contains(.fullScreen) { window.toggleFullScreen(nil) }
@@ -273,9 +303,32 @@ enum LatencyTest {
 
         func click(_ i: Int) {
             guard i < order.count else {
-                let text = (Launch.oldGesture ? "with old double-click gesture\n" : "current build\n") + results.joined(separator: "\n") + "\n"
-                try? text.write(toFile: out, atomically: true, encoding: .utf8)
-                NSApp.terminate(nil)
+                var text = (Launch.oldGesture ? "with old double-click gesture\n" : "current build\n") + results.joined(separator: "\n") + "\n"
+                guard Launch.fullscreen else {
+                    try? text.write(toFile: out, atomically: true, encoding: .utf8)
+                    NSApp.terminate(nil)
+                    return
+                }
+                // In full screen, also check that Settings opens on the same Space as the clock.
+                model.toggleSettings()
+                DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
+                    let sw = NSApp.windows.first { $0 !== window && $0.isVisible && $0.styleMask.contains(.titled) }
+                    text += sw.map { "settings window shown, on clock's Space \($0.isOnActiveSpace), key \($0.isKeyWindow)\n" }
+                        ?? "settings window not shown\n"
+                    sw?.close()
+                    // Then leave full screen and check the windowed title row came back.
+                    window.makeKeyAndOrderFront(nil)
+                    window.toggleFullScreen(nil)
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 3.0) {
+                        let lights = window.standardWindowButton(.closeButton).map { b in b.convert(b.bounds, to: nil).midY } ?? -1
+                        let barMid = model.modeFrames[.clock].map { window.contentView!.bounds.height - $0.midY } ?? -1
+                        text += String(format: "after exit: fullscreen %@, toolbar %@, window button centre y %.1f, mode bar centre y %.1f\n",
+                                       String(window.styleMask.contains(.fullScreen)), String(window.toolbar != nil), lights, barMid)
+                        Shots.snapshot(window, to: out + ".exit.png")
+                        try? text.write(toFile: out, atomically: true, encoding: .utf8)
+                        NSApp.terminate(nil)
+                    }
+                }
                 return
             }
             let target = order[i]
@@ -290,8 +343,9 @@ enum LatencyTest {
             }
             waiting = target
             if i == 0 {
-                let hit = cv.hitTest(p).map { String(describing: type(of: $0)) } ?? "nil"
-                results.append("debug frame \(f) point \(p) window \(wp) bounds \(cv.bounds) hit \(hit)")
+                let frameView = cv.superview ?? cv
+                let hit = frameView.hitTest(frameView.convert(wp, from: nil)).map { String(describing: type(of: $0)) } ?? "nil"
+                results.append("debug fullscreen \(window.styleMask.contains(.fullScreen)) toolbar \(window.toolbar != nil) frame \(f) hit \(hit)")
             }
             NSApp.sendEvent(ev(.leftMouseDown))
             t0 = CACurrentMediaTime()

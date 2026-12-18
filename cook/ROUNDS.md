@@ -372,3 +372,11 @@ Not checked: alert sounds and notifications by ear/eye, Settings window over a r
 
 Time: 22:02
 Round 11 critic A (arrived after install): the thin-colon change split the digits into several text runs, which loses the font's raised time-separator colon, so the colon sat 45 to 65 pt low in every mode. Reverted to a single text run; checked S01 and S07 (colon centred on the digits). Reinstalled: old copy to Trash, codesign verified, binary matches build, relaunched and running.
+
+## Full-screen fix (user feedback)
+
+User: "when I'm making it full screen, that I'm getting a bar on top which is not looking good, and also I can't access the remaining features when I'm on the full screen."
+Cause: the empty unified NSToolbar (used to align the traffic lights with the top bar) is moved by macOS into its own NSToolbarFullScreenWindow in full screen. That window drew a grey bar 66 pt tall over the top of the screen and sat over the mode switcher and gear, so real clicks never reached them.
+Fix: remove the toolbar once full screen is entered (didEnter) and put it back after leaving (didExit). Removing or hiding it in willEnter stopped full screen from starting at all. In full screen the top bar now sits 36 pt down, below the 32 pt title strip macOS slides in when the pointer reaches the top edge.
+Measured (--latency-test --fullscreen): before, a window covered the switcher; after, none does. Mode clicks 0.4 to 4.4 ms. Settings opens on the clock's Space and takes focus. After leaving full screen the toolbar is back and the window buttons share the bar's centre line (y 897.0 for both). Self-test 17/17.
+Not checked: real mouse clicks in full screen (user declined screen control); synthetic events skip the window server, so the overlap check is the evidence.

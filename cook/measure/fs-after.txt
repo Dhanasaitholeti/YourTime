@@ -1,0 +1,10 @@
+current build
+debug fullscreen true toolbar false frame (620.25, 47.0, 114.5, 30.0) hit AppKitWindowHostingView<ModifiedContent<ModifiedContent<ModifiedContent<ModifiedContent<ModifiedContent<MainView, _EnvironmentKeyWritingModifier<Optional<Model>>>, _EnvironmentKeyWritingModifier<Optional<Prefs>>>, _FlexFrameLayout>, _PreferenceWritingModifier<PreferredColorSchemeKey>>, RootModifier>>
+Pomodoro 0.8 ms
+Timer 0.9 ms
+Stopwatch 4.8 ms
+Clock 3.0 ms
+Pomodoro 2.4 ms
+Timer 0.7 ms
+settings window shown, on clock's Space true, key true
+after exit: fullscreen false, toolbar true, window button centre y 897.0, mode bar centre y 897.0
