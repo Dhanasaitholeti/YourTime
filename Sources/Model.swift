@@ -90,6 +90,7 @@ final class Model: ObservableObject {
     private var checker: Timer?
     private var keyMonitor: Any?
     private var awake: NSObjectProtocol?
+    private var awakeOptions: ProcessInfo.ActivityOptions?
     private var bag = Set<AnyCancellable>()
     private let chime = Chime()
     private var lastCreditTick: Date?
@@ -240,7 +241,8 @@ final class Model: ObservableObject {
         case .stopwatch:
             if !stopwatch.running && stopwatch.accumulated == 0 { stopwatch.start(now) }
         }
-        tasks.edit { $0.taskClock = mode }
+        // A paused or idle clock here doesn't take over; a running one does (spec: same task clock).
+        if isRunning(mode) && tasks.book.taskClock != mode { tasks.edit { $0.taskClock = mode } }
         lastMove = now
     }
 
@@ -269,6 +271,23 @@ final class Model: ObservableObject {
         guard let item = lastRemoved else { return }
         tasks.edit { $0.restore(item) }
         lastRemoved = nil
+    }
+
+    /// The task being edited inline in the panel.
+    @Published var editingTask: UUID?
+
+    /// Esc in any task field: leave the field and cancel an inline edit.
+    func escapeFromField() {
+        editingTask = nil
+        endEditing()
+    }
+
+    /// What to hold while clocks run. Keep awake keeps the display on; a counting task at least
+    /// holds off App Nap, so ticks stay 0.2 s apart and the 1 s credit cap stays accurate.
+    func activityOptions() -> ProcessInfo.ActivityOptions? {
+        if prefs.keepAwake && anyRunning { return [.idleDisplaySleepDisabled, .userInitiated] }
+        if taskClockRunning() { return .userInitiatedAllowingIdleSystemSleep }
+        return nil
     }
 
     /// Keys belong to a text field whenever one is being edited.
@@ -444,13 +463,11 @@ final class Model: ObservableObject {
         let mt = menuText(now)
         if mt != menuTitle { menuTitle = mt }
 
-        let wantAwake = prefs.keepAwake && anyRunning
-        if wantAwake, awake == nil {
-            awake = ProcessInfo.processInfo.beginActivity(
-                options: [.idleDisplaySleepDisabled, .userInitiated], reason: "Timer running")
-        } else if !wantAwake, let a = awake {
-            ProcessInfo.processInfo.endActivity(a)
-            awake = nil
+        let want = activityOptions()
+        if want != awakeOptions {
+            if let a = awake { ProcessInfo.processInfo.endActivity(a); awake = nil }
+            if let want { awake = ProcessInfo.processInfo.beginActivity(options: want, reason: "Timer running") }
+            awakeOptions = want
         }
     }
 
@@ -480,7 +497,10 @@ final class Model: ObservableObject {
         let flags = e.modifierFlags.intersection([.command, .control, .option])
         if !flags.isEmpty { return false }
         lastMove = Date()
-        if Model.ignoresKeys(firstResponder: NSApp.keyWindow?.firstResponder) { return false }
+        if Model.ignoresKeys(firstResponder: NSApp.keyWindow?.firstResponder) {
+            if e.keyCode == 53, NSApp.keyWindow === window { escapeFromField(); return true }   // esc
+            return false
+        }
 
         // Keys typed into the Settings window belong to it.
         if let w = window, NSApp.keyWindow !== w { return false }

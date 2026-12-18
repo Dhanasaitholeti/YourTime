@@ -252,6 +252,16 @@ enum Shots {
                 m.pomo.start(now)
                 m.tasks.edit { $0.taskClock = .pomodoro }
             }
+        case "S10":
+            size = NSSize(width: 820, height: 520)
+            m.tasks.edit { b in
+                b = TaskBook()
+                b.add(title: "Write the quarterly report for the leadership offsite and send it round", priority: .high, estimateMin: 90, now: now)
+                b.credit(12 * 60)
+            }
+            m.mode = .timer
+            m.setTimer(seconds: 25 * 60)
+            m.showTasks = true
         default:
             m.mode = .clock
         }

@@ -51,6 +51,14 @@ enum TaskTests {
 
         let saved = try! JSONEncoder().encode(b)
         check("tasks: save and load round trip", TaskBook.decode(saved) == b, "")
+        check("estimate: typed text parsed and clamped",
+              TaskBook.parseEstimate("90", fallback: 25) == 90
+                && TaskBook.parseEstimate(" 45 ", fallback: 25) == 45
+                && TaskBook.parseEstimate("1000", fallback: 25) == 480
+                && TaskBook.parseEstimate("0", fallback: 25) == 5
+                && TaskBook.parseEstimate("", fallback: 25) == 25
+                && TaskBook.parseEstimate("abc", fallback: 25) == 25
+                && TaskBook.parseEstimate("99999999999999999999", fallback: 25) == 25, "")
         check("tasks: corrupt data loads empty",
               TaskBook.decode(Data("nope".utf8)).items.isEmpty && TaskBook.decode(nil).items.isEmpty, "")
     }
@@ -97,6 +105,32 @@ enum TaskTests {
         m.undoRemove()
         check("undo: remove then undo restores", afterRemove == before - 1 && m.tasks.book.items.count == before,
               "\(before) \(afterRemove) \(m.tasks.book.items.count)")
+
+        // Play on a paused clock keeps counting on the clock that is running (spec: same task clock).
+        var other: UUID!
+        m.tasks.edit { other = $0.add(title: "Fix login bug", priority: .medium, estimateMin: 60, now: Date()) }
+        m.mode = .pomodoro; m.phase = .focus; m.pomo = Countdown(1500); m.pomo.start(Date())
+        m.tasks.edit { $0.taskClock = .pomodoro }
+        m.mode = .timer; m.timer = Countdown(300); m.timer.paused = 120
+        m.play(other)
+        check("play: paused clock keeps running task clock",
+              m.tasks.book.taskClock == .pomodoro && m.tasks.book.currentID == other,
+              "\(String(describing: m.tasks.book.taskClock))")
+
+        // App Nap must not slow ticks while a task counts, even with Keep awake off.
+        m.prefs.keepAwake = false
+        check("activity: task counting holds off App Nap",
+              m.activityOptions() == .userInitiatedAllowingIdleSystemSleep, "")
+        m.prefs.keepAwake = true
+        check("activity: keep awake still keeps the display on",
+              m.activityOptions()?.contains(.idleDisplaySleepDisabled) == true, "")
+        m.pomo = Countdown(1500)
+        check("activity: nothing running, no activity", m.activityOptions() == nil, "")
+
+        // Esc in any task field leaves it and cancels an inline edit.
+        m.editingTask = other
+        m.escapeFromField()
+        check("keys: esc cancels an inline edit", m.editingTask == nil, "")
 
         // Back to the state the older checks expect.
         m.tasks.edit { $0 = TaskBook() }

@@ -24,6 +24,7 @@ struct PriorityDot: View {
 struct TaskPill: View {
     let task: TaskItem
     @EnvironmentObject var model: Model
+    @Environment(\.digitWidth) private var digitWidth
 
     var body: some View {
         Button { if !model.showTasks { model.toggleTasks() } } label: {
@@ -41,12 +42,12 @@ struct TaskPill: View {
             .font(.system(size: 16, weight: .semibold, design: .rounded))
             .padding(.horizontal, 14)
             .frame(height: 30)
-            .frame(maxWidth: 620)
-            .fixedSize(horizontal: true, vertical: false)
             .background(Capsule().fill(Theme.fill))
             .contentShape(Capsule())
         }
         .buttonStyle(PressStyle())
+        // Never wider than the digits; a long title truncates.
+        .frame(maxWidth: digitWidth)
         .help("Current task (T for the list)")
     }
 }
@@ -60,7 +61,6 @@ struct TasksPanel: View {
     @State private var newPriority: Priority = .medium
     @State private var newEstimate = 25
     @State private var showDone = false
-    @State private var editing: UUID?
     @FocusState private var fieldFocused: Bool
 
     var body: some View {
@@ -89,7 +89,7 @@ struct TasksPanel: View {
                     .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(Theme.fill))
                 HStack(spacing: 8) {
                     PriorityMenu(priority: $newPriority)
-                    EstimateField(minutes: $newEstimate)
+                    EstimateField(minutes: $newEstimate, onCommit: add)
                     Spacer()
                 }
             }
@@ -99,7 +99,7 @@ struct TasksPanel: View {
             ScrollView {
                 VStack(spacing: 2) {
                     ForEach(book.open) { t in
-                        TaskRow(task: t, isCurrent: t.id == book.currentID, editing: $editing)
+                        TaskRow(task: t, isCurrent: t.id == book.currentID)
                     }
                     if book.open.isEmpty {
                         Text("Add what you want to work on. Press play on a task to start its timer.")
@@ -176,21 +176,36 @@ struct PriorityMenu: View {
     }
 }
 
-/// Minutes, typed (5 to 480) or picked from the quick list.
+/// Minutes, typed (5 to 480) or picked from the quick list. The value updates as you type,
+/// so a Save click never misses it; the box shows the clamped value once you leave it.
 struct EstimateField: View {
     @Binding var minutes: Int
+    var onCommit: (() -> Void)? = nil
+    @State private var text = ""
+    @FocusState private var focused: Bool
 
     var body: some View {
         HStack(spacing: 4) {
-            TextField("", value: $minutes, format: .number)
+            TextField("", text: $text)
                 .textFieldStyle(.plain)
                 .multilineTextAlignment(.trailing)
                 .monospacedDigit()
                 .frame(width: 32)
-                .onSubmit { minutes = min(max(minutes, 5), 480) }
+                .focused($focused)
+                .onAppear { text = String(minutes) }
+                .onChange(of: text) { _, t in
+                    let v = TaskBook.parseEstimate(t, fallback: minutes)
+                    if v != minutes { minutes = v }
+                }
+                .onChange(of: minutes) { _, v in if !focused { text = String(v) } }
+                .onChange(of: focused) { _, f in if !f { text = String(minutes) } }
+                .onSubmit {
+                    text = String(minutes)
+                    onCommit?()
+                }
             Menu {
                 ForEach([15, 25, 45, 60, 90], id: \.self) { m in
-                    Button("\(m) min") { minutes = m }
+                    Button("\(m) min") { minutes = m; text = String(m) }
                 }
             } label: {
                 Text("min")
@@ -212,14 +227,13 @@ struct EstimateField: View {
 struct TaskRow: View {
     let task: TaskItem
     let isCurrent: Bool
-    @Binding var editing: UUID?
     @EnvironmentObject var model: Model
     @EnvironmentObject var store: TaskStore
     @State private var hover = false
 
     var body: some View {
-        if editing == task.id {
-            TaskEditor(task: task) { editing = nil }
+        if model.editingTask == task.id {
+            TaskEditor(task: task) { model.editingTask = nil }
         } else {
             row
         }
@@ -242,12 +256,20 @@ struct TaskRow: View {
             }
             .frame(width: 18)
 
-            Text(task.title)
-                .font(.system(size: 14, weight: isCurrent ? .semibold : .medium, design: .rounded))
-                .foregroundStyle(isCurrent ? Theme.text : Theme.text2)
-                .lineLimit(1)
-                .truncationMode(.tail)
-            Spacer(minLength: 6)
+            // Only the title area selects and edits, so the row's buttons never change the current task.
+            HStack(spacing: 0) {
+                Text(task.title)
+                    .font(.system(size: 14, weight: isCurrent ? .semibold : .medium, design: .rounded))
+                    .foregroundStyle(isCurrent ? Theme.text : Theme.text2)
+                    .lineLimit(1)
+                    .truncationMode(.tail)
+                Spacer(minLength: 6)
+            }
+            .frame(maxHeight: .infinity)
+            .contentShape(Rectangle())
+            // Selecting fires on the first click, so there is no double-click wait.
+            .simultaneousGesture(TapGesture().onEnded { store.edit { $0.currentID = task.id } })
+            .simultaneousGesture(TapGesture(count: 2).onEnded { model.editingTask = task.id })
             if hover {
                 Button { model.removeTask(task.id) } label: {
                     Image(systemName: "trash").font(.system(size: 12))
@@ -275,12 +297,8 @@ struct TaskRow: View {
         .frame(height: 40)
         .background(RoundedRectangle(cornerRadius: 9, style: .continuous)
             .fill(isCurrent ? Theme.fill : (hover ? Color.white.opacity(0.03) : .clear)))
-        .contentShape(Rectangle())
-        // Selecting fires on the first click, so there is no double-click wait.
-        .simultaneousGesture(TapGesture().onEnded { store.edit { $0.currentID = task.id } })
-        .simultaneousGesture(TapGesture(count: 2).onEnded { editing = task.id })
         .contextMenu {
-            Button("Edit") { editing = task.id }
+            Button("Edit") { model.editingTask = task.id }
             Button("Mark Done") { store.edit { $0.setDone(task.id, true, now: Date()) } }
             Divider()
             Button("Remove") { model.removeTask(task.id) }
@@ -317,7 +335,7 @@ struct TaskEditor: View {
                 .onExitCommand(perform: done)
             HStack(spacing: 8) {
                 PriorityMenu(priority: $priority)
-                EstimateField(minutes: $minutes)
+                EstimateField(minutes: $minutes, onCommit: save)
                 Spacer()
                 Button("Save", action: save)
                     .buttonStyle(.plain)

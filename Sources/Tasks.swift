@@ -112,6 +112,12 @@ struct TaskBook: Codable, Equatable {
         return min(max(0, now.timeIntervalSince(last)), 1)
     }
 
+    /// Minutes typed into an estimate box, clamped to 5...480. Text that isn't a number keeps `fallback`.
+    static func parseEstimate(_ text: String, fallback: Int) -> Int {
+        guard let v = Int(text.trimmingCharacters(in: .whitespaces)) else { return clamp(fallback) }
+        return clamp(v)
+    }
+
     static func decode(_ data: Data?) -> TaskBook {
         guard let data, let b = try? JSONDecoder().decode(TaskBook.self, from: data) else { return TaskBook() }
         return b

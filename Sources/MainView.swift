@@ -23,7 +23,8 @@ struct MainView: View {
                         VStack(spacing: 0) {
                             Stage()
                                 .frame(maxWidth: .infinity, maxHeight: .infinity)
-                                // A click on the stage leaves a task field, so app keys work again.
+                                // A click anywhere on the stage leaves a task field, so app keys work again.
+                                .contentShape(Rectangle())
                                 .simultaneousGesture(TapGesture().onEnded { if model.showTasks { model.endEditing() } })
                             ElsewhereRow()
                                 .padding(.bottom, 22)
@@ -214,7 +215,9 @@ struct StageColumn<Top: View, Digits: View, Sub: View, Controls: View>: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            top.frame(height: m.topSlot)
+            top
+                .environment(\.digitWidth, digitW > 0 ? digitW * 0.9 : m.fs * 2.5)
+                .frame(height: m.topSlot)
             digits
                 .background(GeometryReader { g in Color.clear.preference(key: DigitWidthKey.self, value: g.size.width) })
                 .frame(height: m.fs * 1.06)
@@ -369,6 +372,7 @@ struct PomodoroStage: View {
 struct PhaseChip: View {
     let phase: Phase
     var task: TaskItem? = nil
+    @Environment(\.digitWidth) private var digitWidth
     var body: some View {
         HStack(spacing: 8) {
             Circle().fill(phase.color).frame(width: 7, height: 7)
@@ -382,12 +386,12 @@ struct PhaseChip: View {
             }
             .font(.system(size: 16, weight: .semibold, design: .rounded))
             .foregroundStyle(phase.color)
-            .frame(maxWidth: 620)
-            .fixedSize(horizontal: true, vertical: false)
         }
         .padding(.horizontal, 16)
         .frame(height: 34)
         .background(Capsule().fill(phase.color.opacity(0.13)))
+        // Never wider than the digits; a long task name truncates.
+        .frame(maxWidth: digitWidth)
     }
 }
 
