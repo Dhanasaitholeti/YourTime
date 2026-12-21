@@ -8,12 +8,15 @@ A minimal fullscreen clock for macOS with Pomodoro, Timer and Stopwatch modes. N
 |---|---|---|
 | ![Pomodoro](cook/stills/r11/S02.png) | ![Timer](cook/stills/r11/S03.png) | ![Stopwatch](cook/stills/r11/S04.png) |
 
+![Tasks](cook/stills/tasks/S11.png)
+
 ## Features
 
 - **Clock**: 12 or 24 hour, optional seconds, date.
 - **Pomodoro**: custom focus, short and long break lengths, long break every N rounds, auto-start breaks or focus, daily goal with today's count.
 - **Timer**: type any duration (digits), editable presets, label, repeat, "Ends at" time, +1 minute.
 - **Stopwatch**: laps with fastest and slowest highlighted.
+- **Tasks**: a short list for the day, each with a priority and a time estimate. The current task shows as a card in the task panel and above the clock, and counts the time you spend on it.
 - Alert sounds from macOS system sounds with volume and repeat count, notifications, menu bar time, keep display awake, auto-hiding controls.
 - Native Settings window (Cmd+,).
 
@@ -28,6 +31,7 @@ A minimal fullscreen clock for macOS with Pomodoro, Timer and Stopwatch modes. N
 | 0 to 9 | Type a timer duration |
 | Up / Down | Change timer by a minute (Shift: 5) |
 | Cmd+1 to Cmd+4 | Switch mode |
+| T | Open or close tasks |
 | F | Full screen |
 
 ## Install
