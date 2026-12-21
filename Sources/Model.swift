@@ -246,6 +246,18 @@ final class Model: ObservableObject {
         lastMove = now
     }
 
+    /// The current-task card's button. Pauses the task's clock while it runs, wherever it runs.
+    /// Otherwise starts work: a paused clock here resumes (its time is kept), else as play.
+    func startOrPauseCurrent() {
+        guard let cur = tasks.book.current else { return }
+        if taskClockRunning(), let c = tasks.book.taskClock {
+            if mode != c { select(c) }
+            toggle()
+            return
+        }
+        if mode != .clock, !runningHere, canReset { toggle() } else { play(cur.id) }
+    }
+
     /// True while the current task's clock runs (Pomodoro only in focus).
     func taskClockRunning() -> Bool {
         guard tasks.book.current != nil, let c = tasks.book.taskClock else { return false }
@@ -275,6 +287,9 @@ final class Model: ObservableObject {
 
     /// The task being edited inline in the panel.
     @Published var editingTask: UUID?
+    /// Set by the open task panel: adds the typed task, false when the box is empty.
+    /// Return uses it, so a typed task is added even after the box lost the cursor.
+    var submitTaskDraft: (() -> Bool)?
 
     /// Esc in any task field: leave the field and cancel an inline edit.
     func escapeFromField() {
@@ -493,7 +508,8 @@ final class Model: ObservableObject {
 
     private func handleKey(_ e: NSEvent) -> Bool {
         // Automated runs take focus when they open; keys typed in another app must not reach them.
-        if Launch.isAutomated { return true }
+        // The typing test posts its own keys, so it lets them through.
+        if Launch.isAutomated && Launch.typeOut == nil { return true }
         let flags = e.modifierFlags.intersection([.command, .control, .option])
         if !flags.isEmpty { return false }
         lastMove = Date()
@@ -509,7 +525,9 @@ final class Model: ObservableObject {
         switch e.keyCode {
         case 49: toggle(); return true                                 // space
         case 36, 76:                                                     // return, enter
-            if timerEntry != nil { commitEntry() } else { toggle() }
+            if timerEntry != nil { commitEntry() }
+            else if showTasks, submitTaskDraft?() == true {}
+            else { toggle() }
             return true
         case 51: if timerEntry != nil { backspace() } else { acknowledge() }; return true // delete
         case 53:                                                         // esc

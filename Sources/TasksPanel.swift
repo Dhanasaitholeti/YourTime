@@ -82,24 +82,38 @@ struct TasksPanel: View {
                     .textFieldStyle(.plain)
                     .font(.system(size: 15, design: .rounded))
                     .focused($fieldFocused)
-                    .onSubmit(add)
+                    .onSubmit { _ = add() }
                     .onExitCommand { fieldFocused = false }
                     .padding(.horizontal, 12)
                     .frame(height: 36)
                     .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(Theme.fill))
                 HStack(spacing: 8) {
                     PriorityMenu(priority: $newPriority)
-                    EstimateField(minutes: $newEstimate, onCommit: add)
+                    EstimateField(minutes: $newEstimate, onCommit: { _ = add() })
                     Spacer()
+                    AddButton(enabled: canAdd, accent: model.accent) { _ = add() }
                 }
             }
             .padding(.horizontal, 14)
             .padding(.bottom, 14)
 
+            if let cur = book.current {
+                Group {
+                    if model.editingTask == cur.id {
+                        TaskEditor(task: cur) { model.editingTask = nil }
+                    } else {
+                        CurrentTaskCard(task: cur)
+                    }
+                }
+                .padding(.horizontal, 14)
+                .padding(.bottom, 10)
+            }
+
             ScrollView {
                 VStack(spacing: 2) {
-                    ForEach(book.open) { t in
-                        TaskRow(task: t, isCurrent: t.id == book.currentID)
+                    // The current task sits in the card above.
+                    ForEach(book.open.filter { $0.id != book.currentID }) { t in
+                        TaskRow(task: t, isCurrent: false)
                     }
                     if book.open.isEmpty {
                         Text("Add what you want to work on. Press play on a task to start its timer.")
@@ -139,15 +153,138 @@ struct TasksPanel: View {
         // Stay under the top bar: a plain background would spread into the title bar row.
         .background(Theme.panel, ignoresSafeAreaEdges: [])
         .overlay(alignment: .leading) { Rectangle().fill(Theme.stroke).frame(width: 1) }
-        .onAppear { if !Launch.isAutomated { DispatchQueue.main.async { fieldFocused = true } } }
+        .onAppear {
+            model.submitTaskDraft = { add() }
+            if !Launch.isAutomated { DispatchQueue.main.async { fieldFocused = true } }
+        }
+        .onDisappear { model.submitTaskDraft = nil }
         .animation(.easeOut(duration: 0.2), value: model.lastRemoved?.id)
     }
 
-    private func add() {
+    private var canAdd: Bool { !newTitle.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
+
+    /// Adds the typed task with the chosen priority and estimate. False when the box is empty.
+    @discardableResult
+    private func add() -> Bool {
         let title = newTitle
-        store.edit { _ = $0.add(title: title, priority: newPriority, estimateMin: newEstimate, now: Date()) }
+        var added = false
+        store.edit { added = $0.add(title: title, priority: newPriority, estimateMin: newEstimate, now: Date()) != nil }
+        guard added else { return false }
         newTitle = ""
         fieldFocused = true
+        return true
+    }
+}
+
+/// Filled in the mode accent once there is a title to add.
+struct AddButton: View {
+    let enabled: Bool
+    let accent: Color
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            Text("Add")
+                .font(.system(size: 13, weight: .semibold, design: .rounded))
+                .foregroundStyle(enabled ? Color.black.opacity(0.85) : Theme.text3)
+                .padding(.horizontal, 16)
+                .frame(height: 26)
+                .background(Capsule().fill(enabled ? accent : Theme.fill))
+                .contentShape(Capsule())
+        }
+        .buttonStyle(PressStyle())
+        .disabled(!enabled)
+        .background(GeometryReader { g in
+            // Only the typing test needs to know where the button is.
+            Color.clear
+                .onAppear { if Launch.typeOut != nil { TypeTest.addFrame = g.frame(in: .global) } }
+                .onChange(of: g.frame(in: .global)) { _, f in if Launch.typeOut != nil { TypeTest.addFrame = f } }
+        })
+        .help("Add task (Return)")
+        .accessibilityLabel("Add task")
+    }
+}
+
+/// The task being worked on: title, priority, a bar of time spent against the estimate,
+/// and one button to start or pause its clock.
+struct CurrentTaskCard: View {
+    let task: TaskItem
+    @EnvironmentObject var model: Model
+    @EnvironmentObject var store: TaskStore
+
+    var body: some View {
+        let running = model.taskClockRunning()
+        let fraction = min(1, task.spent / Double(max(1, task.estimateMin * 60)))
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(spacing: 6) {
+                Text(running ? "Working on" : "Current task")
+                Spacer()
+                PriorityDot(priority: task.priority, accent: model.accent, size: 7)
+                Text(task.priority.title)
+            }
+            .font(.system(size: 12, weight: .medium, design: .rounded))
+            .foregroundStyle(Theme.text3)
+
+            Text(task.title)
+                .font(.system(size: 17, weight: .semibold, design: .rounded))
+                .foregroundStyle(Theme.text)
+                .lineLimit(2)
+                .truncationMode(.tail)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .contentShape(Rectangle())
+                .onTapGesture(count: 2) { model.editingTask = task.id }
+
+            GeometryReader { g in
+                ZStack(alignment: .leading) {
+                    Capsule().fill(Color.white.opacity(0.08))
+                    Capsule().fill(model.accent).frame(width: max(4, g.size.width * fraction))
+                }
+            }
+            .frame(height: 4)
+
+            HStack(spacing: 8) {
+                Text(task.progressText())
+                    .font(.system(size: 13, weight: .medium, design: .rounded))
+                    .monospacedDigit()
+                    .foregroundStyle(Theme.text2)
+                Spacer()
+                Button { store.edit { $0.setDone(task.id, true, now: Date()) } } label: {
+                    Image(systemName: "checkmark")
+                        .font(.system(size: 11, weight: .bold))
+                        .foregroundStyle(Theme.text2)
+                        .frame(width: 30, height: 30)
+                        .background(Circle().fill(Color.white.opacity(0.06)))
+                        .contentShape(Circle())
+                }
+                .buttonStyle(PressStyle())
+                .help("Mark done")
+                Button { model.startOrPauseCurrent() } label: {
+                    HStack(spacing: 6) {
+                        Image(systemName: running ? "pause.fill" : "play.fill").font(.system(size: 10, weight: .bold))
+                        Text(running ? "Pause" : "Start")
+                    }
+                    .font(.system(size: 13, weight: .semibold, design: .rounded))
+                    .foregroundStyle(Color.black.opacity(0.85))
+                    .padding(.horizontal, 14)
+                    .frame(height: 30)
+                    .background(Capsule().fill(model.accent))
+                    .contentShape(Capsule())
+                }
+                .buttonStyle(PressStyle())
+                .help(running ? "Pause this task" : "Start this task")
+            }
+        }
+        .padding(14)
+        .background(RoundedRectangle(cornerRadius: 14, style: .continuous).fill(Theme.fill))
+        .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous)
+            .strokeBorder(model.accent.opacity(running ? 0.45 : 0), lineWidth: 1))
+        .contextMenu {
+            Button("Edit") { model.editingTask = task.id }
+            Button("Mark Done") { store.edit { $0.setDone(task.id, true, now: Date()) } }
+            Divider()
+            Button("Remove") { model.removeTask(task.id) }
+        }
+        .animation(.easeOut(duration: 0.2), value: running)
     }
 }
 

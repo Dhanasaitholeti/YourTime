@@ -17,7 +17,8 @@ enum Launch {
     static let selfTestOut = value("--selftest")
     /// Run the latency test (or a shot) in real full screen.
     static let fullscreen = args.contains("--fullscreen")
-    static var isAutomated: Bool { shot != nil || latencyOut != nil || selfTestOut != nil }
+    static let typeOut = value("--type-test")
+    static var isAutomated: Bool { shot != nil || latencyOut != nil || selfTestOut != nil || typeOut != nil }
 }
 
 @main
@@ -164,6 +165,10 @@ struct WindowSetup: NSViewRepresentable {
 
             if let shot = Launch.shot {
                 Shots.apply(shot, window: window)
+            } else if let out = Launch.typeOut {
+                window.setContentSize(NSSize(width: 1200, height: 760))
+                window.center()
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) { TypeTest.run(window, out: out) }
             } else if let out = Launch.selfTestOut {
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { SelfTest.run(out: out) }
             } else if let out = Launch.latencyOut {
@@ -231,7 +236,7 @@ enum Shots {
             m.setTimer(seconds: 240)
             m.timer.paused = 157
             m.timer.start(now)
-        case "S08", "S09":
+        case "S08", "S09", "S11":
             m.tasks.edit { b in
                 b = TaskBook()
                 let w = b.add(title: "Write report", priority: .high, estimateMin: 45, now: now - 30)!
@@ -245,6 +250,13 @@ enum Shots {
             if id == "S08" {
                 m.mode = .timer
                 m.setTimer(seconds: 25 * 60)
+                m.showTasks = true
+            } else if id == "S11" {
+                m.mode = .timer
+                m.setTimer(seconds: 25 * 60)
+                m.timer.paused = 25 * 60 - 74
+                m.timer.start(now)
+                m.tasks.edit { $0.taskClock = .timer }
                 m.showTasks = true
             } else {
                 m.mode = .pomodoro

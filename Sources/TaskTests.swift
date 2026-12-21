@@ -132,6 +132,25 @@ enum TaskTests {
         m.escapeFromField()
         check("keys: esc cancels an inline edit", m.editingTask == nil, "")
 
+        // The current-task card's Start/Pause button.
+        m.tasks.edit { $0.currentID = other; $0.taskClock = nil }
+        m.pomo = Countdown(1500)
+        m.mode = .timer; m.timerEntry = nil; m.timer = Countdown(300); m.timer.paused = 120
+        m.startOrPauseCurrent()
+        check("card: start resumes a paused timer for the task",
+              m.timer.running && m.tasks.book.taskClock == .timer && abs(m.timer.paused - 120) < 1,
+              "running \(m.timer.running) clock \(String(describing: m.tasks.book.taskClock))")
+        m.startOrPauseCurrent()
+        check("card: pause stops the task's clock", !m.timer.running && !m.taskClockRunning(), "")
+        m.timer = Countdown(240)
+        m.startOrPauseCurrent()
+        check("card: start on a fresh timer sets it to the estimate",
+              m.timer.running && m.timer.duration == 60 * 60, "\(m.timer.duration)")
+        m.mode = .stopwatch
+        m.startOrPauseCurrent()
+        check("card: pause works from another mode", !m.timer.running, "")
+        m.timer = Countdown(240)
+
         // Back to the state the older checks expect.
         m.tasks.edit { $0 = TaskBook() }
         m.pomo = Countdown(1500); m.phase = .focus; m.timer = Countdown(240); m.mode = .clock
